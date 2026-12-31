@@ -13,18 +13,37 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function(payload) {
-  const title = (payload.notification && payload.notification.title) || "JOMBO RIDER";
+  const d = payload.data || {};
+  const title = (payload.notification && payload.notification.title) || d.title || "JOMBO RIDER";
   const options = {
-    body: (payload.notification && payload.notification.body) || "",
+    body: (payload.notification && payload.notification.body) || d.body || "",
     icon: "icon-192.png",
     badge: "icon-192.png",
-    data: { url: (payload.data && payload.data.url) || "/" }
+    tag: d.tag || d.msgId || d.rideId || "jombo",
+    renotify: true,
+    requireInteraction: d.type === "ride_request",
+    data: { url: d.url || "/", type: d.type || "", rideId: d.rideId || "", msgId: d.msgId || "", threadUid: d.threadUid || "" },
+    actions: d.type === "ride_request" ? [
+      { action: "accept", title: "✅ Kubali" },
+      { action: "reject", title: "❌ Kataa" }
+    ] : []
   };
   self.registration.showNotification(title, options);
 });
 
 self.addEventListener("notificationclick", function(event) {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil(clients.openWindow(url));
+  const d = event.notification.data || {};
+  let url = d.url || "/";
+  if ((event.action === "accept" || event.action === "reject") && d.rideId) {
+    url = "/?rideAction=" + event.action + "&rideId=" + encodeURIComponent(d.rideId);
+  }
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(list) {
+      for (const c of list) {
+        if ("navigate" in c) { c.navigate(url); return c.focus(); }
+      }
+      return clients.openWindow(url);
+    })
+  );
 });
