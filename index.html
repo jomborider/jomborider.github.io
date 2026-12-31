@@ -1,0 +1,751 @@
+<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>JOMBO RIDER</title><meta name="theme-color" content="#0f172a"/>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="apple-touch-icon" href="/icons/icon-192.png"/>
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-pc.png"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script data-cfasync="false" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script data-cfasync="false" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script data-cfasync="false" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script data-cfasync="false" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script data-cfasync="false" src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:linear-gradient(180deg,#e0f2fe,#f1f5f9 320px);color:#0f172a}
+.hidden{display:none!important}.app{max-width:680px;margin:auto;padding:14px}
+header{background:linear-gradient(135deg,#0f172a,#14532d);color:#fff;padding:18px;border-radius:18px;display:flex;justify-content:space-between;gap:10px;margin-bottom:14px;align-items:center;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+header h1{margin:0;font-size:22px;letter-spacing:1px}header p{margin:4px 0 0;font-size:13px;color:#bbf7d0}
+.badge{background:rgba(255,255,255,.15);padding:6px 10px;border-radius:999px;font-size:12px;display:flex;gap:6px;align-items:center}
+.badge img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid #22c55e}
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(15,23,42,.08)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.nav button{flex:1;min-width:30%;padding:11px 4px;border:1px solid #cbd5e1;background:#fff;border-radius:12px;font-weight:700;font-size:12px;position:relative}
+.nav button.active{background:linear-gradient(135deg,#0f172a,#14532d);color:#fff}
+.bdg{position:absolute;top:-7px;right:-4px;background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;font-size:11px;display:none}
+.btn{padding:11px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;font-weight:700}
+.btn.active{background:#14532d;color:#fff}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;background:#fff}
+input:focus,select:focus{outline:2px solid #22c55e}
+.pw{display:flex;gap:6px}.eye{padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc}
+small,.hint{color:#475569;font-size:12px}.hint{font-size:13px;margin:6px 0}
+.link{background:none;border:none;text-decoration:underline;font-size:13px;color:#14532d;font-weight:600}
+.primary{width:100%;margin-top:12px;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#16a34a,#14532d);color:#fff;font-weight:800;font-size:15px}
+.mini{padding:8px 12px;border:none;border-radius:10px;background:#0f172a;color:#fff;font-size:13px;margin:2px;display:inline-block;text-decoration:none;font-weight:600}
+.mini.sec{background:#334155}.mini.red{background:#b91c1c}.mini.grn{background:#15803d}
+.sub{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin-top:10px}
+.cam{position:relative;width:100%;max-width:320px;aspect-ratio:3/4;margin:8px auto;overflow:hidden;border-radius:14px;border:3px solid #14532d;background:#000}
+.cam video{width:100%;height:100%;object-fit:cover}
+.cam:after{content:"";position:absolute;inset:8% 18% 22%;border:3px dashed #22c55e;border-radius:50%}
+.photo{width:120px;height:160px;object-fit:cover;display:block;margin:8px auto;border-radius:12px;border:3px solid #bbf7d0}
+.fare{display:flex;justify-content:space-between;align-items:center;background:#14532d;color:#fff;padding:14px;border-radius:12px;margin-top:12px;font-size:16px}
+.alert{margin-top:12px;padding:12px;border-radius:12px;font-size:13px}.ok{background:#ecfdf5;color:#065f46}.err{background:#fef2f2;color:#991b1b}
+.otp{display:inline-block;background:#ecfdf5;border:1px dashed #059669;padding:6px 10px;border-radius:8px;font-weight:800;letter-spacing:2px;font-size:16px}
+.map{min-height:260px;border:1px solid #cbd5e1;border-radius:14px;z-index:1}
+.req{border:1px solid #e2e8f0;border-left:5px solid #22c55e;border-radius:12px;padding:12px;margin-top:8px;background:#fff}
+.chat{max-height:300px;overflow-y:auto;background:#efeae2;padding:10px;border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:8px 10px;border-radius:12px;background:#fff;font-size:13px}.msg.mine{align-self:flex-end;background:#dcfce7}
+.msg img,.msg video{max-width:100%;border-radius:8px}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumb{width:90px;height:90px;object-fit:cover;border-radius:10px;margin:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:9999}
+.modal img{max-width:96%;max-height:96%}
+.pol h4{margin:14px 0 6px;color:#14532d}.pol p{margin:0 0 8px}
+</style></head><body>
+<div id="intro" style="position:fixed;inset:0;background:#000;z-index:9999">
+<video id="introVideo" src="intro.mp4" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;transform:scale(1.08)"></video>
+<div id="introText" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI Black','Arial Black',Arial,sans-serif;font-size:72px;font-style:italic;font-weight:900;letter-spacing:3px;opacity:0;transform:scale(.7) skewX(-5deg);transition:all .6s;text-align:center;background:rgba(0,0,0,.45)"><span style="background:linear-gradient(180deg,#FFF3B0,#FFB300 55%,#FF6F00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 8px 20px rgba(0,0,0,.9))">JOMBO RIDER</span></div>
+</div>
+<script>
+var intro=document.getElementById('intro');
+var vid=document.getElementById('introVideo');
+var txt=document.getElementById('introText');
+var done=false;
+function finishIntro(){
+  if(done)return;
+  done=true;
+  txt.style.opacity=1;
+  txt.style.transform='scale(1) skewX(-5deg)';
+  setTimeout(function(){
+    intro.style.transition='opacity .6s';
+    intro.style.opacity=0;
+    setTimeout(function(){intro.remove();},700);
+  },1800);
+}
+vid.addEventListener('ended',finishIntro);
+intro.addEventListener('click',finishIntro);
+setTimeout(finishIntro,8000);
+</script>
+<script>
+var intro=document.getElementById('intro'),vid=document.getElementById('introVideo'),txt=document.getElementById('introText'),done=false;
+function finishIntro(){if(done)return;done=true;txt.style.opacity=1;setTimeout(function(){intro.style.transition='opacity .6s';intro.style.opacity=0;setTimeout(function(){intro.remove()},700)},1500)}
+vid.addEventListener('ended',finishIntro);
+intro.addEventListener('click',finishIntro);
+setTimeout(finishIntro,8000);
+</script><div class="app">
+<header><div><h1>JOMBO RIDER</h1><p>Bodaboda & Bajaji • Huduma ya Abiria</p></div><span id="badge" class="badge">Hujajisajili</span></header>
+
+<section id="authSec" class="card">
+<div class="grid"><button id="rCust" class="btn active">Customer</button><button id="rDrv" class="btn">Driver</button></div>
+<div class="grid"><button id="mReg" class="btn active">Jisajili (Register)</button><button id="mLog" class="btn">Ingia (Login)</button></div>
+<form id="authForm"><div id="regFields">
+<label>Jina la Kwanza *</label><input id="fn"/><label>Jina la Kati *</label><input id="mn"/><label>Jina la Mwisho *</label><input id="ln"/>
+<label>Namba ya Simu *</label><input id="phone" inputmode="numeric" maxlength="10" placeholder="0712345678" oninput="digits(this,10)"/><small>Ianze 06 au 07, tarakimu 10.</small>
+<label>Barua Pepe *</label><input id="email" type="email"/><label>Anwani / Makazi *</label><input id="addr"/>
+<div id="drvExtra" class="sub hidden"><h4>Taarifa za Dereva</h4>
+<label>Chombo</label><select id="veh"><option>Bodaboda</option><option>Bajaji</option></select>
+<label>TIN (123-456-789)</label><input id="tin" inputmode="numeric" maxlength="11" oninput="tinFmt(this)"/>
+<label>NIDA (20)</label><input id="nida" inputmode="numeric" maxlength="20" oninput="digits(this,20)"/>
+<label>Leseni (10)</label><input id="lic" inputmode="numeric" maxlength="10" oninput="digits(this,10)"/>
+<label>Leseni Mbele *</label><input id="licF" type="file" accept="image/*" onchange="checkLic(this,'licFSt')"/><p id="licFSt" class="hint"></p>
+<label>Leseni Nyuma *</label><input id="licB" type="file" accept="image/*" onchange="checkLic(this,'licBSt')"/><p id="licBSt" class="hint"></p></div>
+<label>Picha ya Passport (Camera Pekee)</label>
+<button type="button" class="mini" onclick="cam('user')">📷 Mbele</button><button type="button" class="mini" onclick="cam('environment')">📷 Nyuma</button><button type="button" class="mini sec" onclick="snap()">Piga Picha</button>
+<div id="camBox" class="cam hidden"><video id="vid" autoplay playsinline></video></div>
+<canvas id="cnv" class="hidden"></canvas><img id="shot" class="photo hidden"/>
+<p id="photoSt" class="hint">Washa kamera, weka uso ndani ya duara, Piga Picha.</p></div>
+<div id="logId" class="hidden"><label>Barua Pepe ya Kuingia</label><input id="logEmail" type="email"/></div>
+<label>Nenosiri</label><div class="pw"><input id="pass" type="password"/><button type="button" class="eye" onclick="eye('pass',this)">👁</button></div>
+<small>Herufi 8, ianze na kubwa, iwe na ndogo, namba na alama.</small>
+<div id="confBox"><label>Thibitisha Nenosiri</label><div class="pw"><input id="pass2" type="password"/><button type="button" class="eye" onclick="eye('pass2',this)">👁</button></div></div>
+<div style="text-align:right;margin-top:8px"><button type="button" class="link" onclick="tog('forgot')">Umesahau Password?</button></div>
+<div id="termsBox" class="sub"><label style="font-weight:400"><input id="terms" type="checkbox" style="width:auto"/> Nimekubali Masharti na Sera ya Faragha</label>
+<button type="button" class="link" onclick="tog('termsTxt')">Soma Masharti</button><div id="termsTxt" class="hidden pol" style="font-size:13px;margin-top:8px;line-height:1.6"></div></div>
+<button id="authBtn" class="primary">Kamilisha Usajili</button><div id="authMsg" class="alert hidden"></div></form>
+<div id="forgot" class="sub hidden"><h4>Rejesha Password</h4><input id="resetEmail" type="email"/>
+<button class="primary" onclick="forgotPass()">Tuma Link</button><p id="resetSt" class="hint"></p></div>
+</section>
+
+<section id="adminSec" class="hidden">
+<div class="card"><strong>ADMIN DASHBOARD</strong><div class="hint">jomboridertz@gmail.com • 0698271628</div></div>
+<nav class="nav" id="aNav">
+<button onclick="nav('a','pass',this)">CHANGE PASSWORD</button><button onclick="nav('a','cust',this)">CUSTOMERS</button>
+<button onclick="nav('a','drv',this)">DRIVERS</button><button onclick="nav('a','payset',this)">PAYMENT SETTING</button>
+<button onclick="nav('a','pays',this)">PAYMENTS<span class="bdg" id="b-a-pays"></span></button>
+<button class="active" onclick="nav('a','apps',this)">APPLICATIONS<span class="bdg" id="b-a-apps"></span></button>
+<button onclick="nav('a','inc',this)">INCOMPLETE RIDES<span class="bdg" id="b-a-inc"></span></button>
+<button onclick="nav('a','help',this)">HELP CENTER<span class="bdg" id="b-a-help"></span></button>
+<button onclick="logout()">LOGOUT</button></nav>
+<div data-panel="a-pass" class="card hidden"><h3>CHANGE PASSWORD</h3>
+<label>Ya Sasa</label><div class="pw"><input id="aCur" type="password"/><button class="eye" onclick="eye('aCur',this)">👁</button></div>
+<label>Mpya</label><div class="pw"><input id="aNew" type="password"/><button class="eye" onclick="eye('aNew',this)">👁</button></div>
+<label>Thibitisha</label><div class="pw"><input id="aConf" type="password"/><button class="eye" onclick="eye('aConf',this)">👁</button></div>
+<button class="primary" onclick="changePass('aCur','aNew','aConf','aPassSt')">Badili Password</button><p id="aPassSt" class="hint"></p></div>
+<div data-panel="a-cust" class="card hidden"><h3>CUSTOMERS (<span id="totC">0</span>)</h3><div id="allCust"></div></div>
+<div data-panel="a-drv" class="card hidden"><h3>DRIVERS (<span id="totD">0</span>)</h3><div id="allDrv"></div></div>
+<div data-panel="a-payset" class="card hidden"><h3>PAYMENT SETTING</h3>
+<label>Jina la Akaunti</label><input id="pName"/><label>Airtel</label><input id="pAir"/><label>Mixx by Yas</label><input id="pYas"/>
+<label>M-Pesa</label><input id="pMpe"/><label>HaloPesa</label><input id="pHalo"/>
+<button class="primary" onclick="savePay()">Hifadhi</button><p id="paySt" class="hint"></p></div>
+<div data-panel="a-pays" class="card hidden"><h3>PAYMENTS</h3><h4>Yanayosubiri Verification</h4><div id="pendPay"></div><h4>Malipo Yote</h4><div id="allPay"></div></div>
+<div data-panel="a-apps" class="card"><h3>APPLICATIONS</h3><p class="hint">Madereva wanaosubiri kukubaliwa.</p><div id="pendDrv"></div></div>
+<div data-panel="a-inc" class="card hidden"><h3>INCOMPLETE RIDES</h3>
+<p class="hint">Safari zilizokwama zinajifuta baada ya dakika 30.</p>
+<button class="mini red" onclick="cleanOld()">🧹 Futa Pending za Zamani</button><div id="stuck"></div></div>
+<div id="admMsg" class="alert hidden"></div><div id="profile" class="card hidden"></div>
+</section>
+
+<section id="custSec" class="hidden">
+<div class="card"><strong id="cWel">Karibu</strong><div id="cMeta" class="hint"></div></div>
+<nav class="nav" id="cNav">
+<button onclick="nav('c','profile',this)">MY PROFILE</button><button class="active" onclick="nav('c','ride',this)">REQUEST A RIDE</button>
+<button onclick="nav('c','hist',this)">MY HISTORY</button><button onclick="nav('c','help',this)">HELP CENTER<span class="bdg" id="b-c-help"></span></button>
+<button onclick="logout()">LOGOUT</button></nav>
+<div data-panel="c-profile" class="card hidden"><h3>MY PROFILE</h3><img id="cpPhoto" class="photo"/>
+<h4>Badili Picha ya Profile</h4>
+<button class="mini" onclick="cam2('user')">📷 Mbele</button><button class="mini" onclick="cam2('environment')">📷 Nyuma</button>
+<button class="mini sec" onclick="snap2()">Piga Picha</button>
+<div id="camBox2" class="cam hidden"><video id="vid2" autoplay playsinline></video></div>
+<canvas id="cnv2" class="hidden"></canvas><p id="cpPhotoSt" class="hint">Washa kamera, weka uso ndani ya duara, Piga Picha.</p>
+<label>Jina la Kwanza</label><input id="cpFn"/><label>Jina la Kati</label><input id="cpMn"/><label>Jina la Mwisho</label><input id="cpLn"/>
+<label>Namba ya Simu</label><input id="cpPhone" inputmode="numeric" maxlength="10" oninput="digits(this,10)"/>
+<label>Barua Pepe</label><input id="cpEmail" readonly/><label>Anwani / Makazi</label><input id="cpAddr"/>
+<button class="primary" onclick="saveCustProfile()">Hifadhi Taarifa</button><p id="cpSt" class="hint"></p>
+<h4>Badili Password</h4>
+<label>Ya Sasa</label><div class="pw"><input id="cpCur" type="password"/><button class="eye" onclick="eye('cpCur',this)">👁</button></div>
+<label>Mpya</label><div class="pw"><input id="cpNew" type="password"/><button class="eye" onclick="eye('cpNew',this)">👁</button></div>
+<label>Thibitisha</label><div class="pw"><input id="cpConf" type="password"/><button class="eye" onclick="eye('cpConf',this)">👁</button></div>
+<button class="primary" onclick="changePass('cpCur','cpNew','cpConf','cpPassSt')">Badili Password</button><p id="cpPassSt" class="hint"></p></div>
+<div data-panel="c-ride" class="card"><h3>REQUEST A RIDE</h3>
+<div id="cLoc" class="hint">📍 Location inawaka yenyewe...</div>
+<button class="mini" onclick="custLoc()">Washa Location</button><button class="mini sec" onclick="enter()">Refresh Safari</button>
+<div class="grid" style="margin-top:10px"><button id="vBoda" class="btn active" onclick="setVeh('Bodaboda')">Bodaboda</button><button id="vBaj" class="btn" onclick="setVeh('Bajaji')">Bajaji</button></div>
+<label id="passLbl">Abiria</label><select id="passengers" onchange="updFare()"></select>
+<label>Ulipo Sasa</label><input id="pickup" readonly disabled/>
+<label>Unakokwenda (Dar es Salaam)</label><input id="drop" placeholder="Mbagala, Kariakoo, Sinza" oninput="searchPlace()"/>
+<div id="sugg" class="sub hidden"></div><div id="cMap" class="map" style="margin-top:10px"></div>
+<div id="cTrip" class="sub hidden"></div>
+<div class="fare"><span>Bei:</span><strong id="fare">TZS 1,000</strong></div><div id="dist" class="hint"></div>
+<button class="primary" onclick="sendRide()">Tuma Request</button>
+<div id="cMsg" class="alert hidden"></div><div id="cRide" class="sub hidden"></div></div>
+<div data-panel="c-hist" class="card hidden"><h3>MY HISTORY</h3><label>Chagua Tarehe</label><input id="cHistDate" type="date" onchange="renderHist()"/><div id="cHist"></div></div>
+</section>
+
+<section id="drvSec" class="hidden">
+<div class="card"><strong id="dWel">Karibu</strong><div id="dMeta" class="hint"></div></div>
+<nav class="nav" id="dNav">
+<button onclick="nav('d','profile',this)">MY PROFILE</button><button class="active" onclick="nav('d','req',this)">RIDE REQUESTS<span class="bdg" id="b-d-req"></span></button>
+<button onclick="nav('d','hist',this)">MY HISTORY</button><button id="dPayBtn" onclick="nav('d','pay',this)">MY PAYMENT<span class="bdg" id="b-d-pay"></span></button>
+<button onclick="nav('d','help',this)">HELP CENTER<span class="bdg" id="b-d-help"></span></button>
+<button onclick="logout()">LOGOUT</button></nav>
+<div data-panel="d-profile" class="card hidden"><h3>MY PROFILE</h3><img id="dpPhoto" class="photo"/><div id="dpInfo"></div>
+<p class="hint">Taarifa hizi hazibadiliki. Ukikosea, wasiliana kupitia HELP CENTER.</p>
+<h4>Badili Password</h4>
+<label>Ya Sasa</label><div class="pw"><input id="dpCur" type="password"/><button class="eye" onclick="eye('dpCur',this)">👁</button></div>
+<label>Mpya</label><div class="pw"><input id="dpNew" type="password"/><button class="eye" onclick="eye('dpNew',this)">👁</button></div>
+<label>Thibitisha</label><div class="pw"><input id="dpConf" type="password"/><button class="eye" onclick="eye('dpConf',this)">👁</button></div>
+<button class="primary" onclick="changePass('dpCur','dpNew','dpConf','dpPassSt')">Badili Password</button><p id="dpPassSt" class="hint"></p></div>
+<div data-panel="d-req" class="card"><h3>RIDE REQUESTS</h3>
+<div class="top"><div>Deni (10%): <b id="debt">TZS 0</b></div>
+<button class="mini grn" onclick="nav('d','pay',document.getElementById('dPayBtn'))">💳 PAY NOW</button></div>
+<div id="dBlock" class="alert err hidden"></div>
+<button class="mini" onclick="drvLoc()">📍 Washa Location</button><button class="mini sec" onclick="enter()">Refresh Request</button>
+<div id="dLoc" class="hint">📍 Location inawaka yenyewe...</div>
+<div id="dMap" class="map" style="margin-top:10px"></div><div id="dMapInfo" class="hint"></div><div id="reqList"></div></div>
+<div data-panel="d-hist" class="card hidden"><h3>MY HISTORY</h3><label>Chagua Tarehe</label><input id="dHistDate" type="date" onchange="renderHist()"/><div id="dHist"></div></div>
+<div data-panel="d-pay" class="card hidden"><h3>MY PAYMENT</h3><div id="payChan2" class="sub"></div>
+<label>Majina Matatu</label><input id="payName"/><label>Simu Uliyolipa</label><input id="payPhone" inputmode="numeric" maxlength="10" oninput="digits(this,10)"/>
+<label>Mtandao</label><select id="payNet"><option>Mixx by Yas</option><option>M-Pesa</option><option>Airtel Money</option><option>HaloPesa</option></select>
+<label>Kiasi</label><input id="payAmt" type="number"/><label>Transaction ID</label><input id="payTx"/>
+<button class="primary" onclick="sendPay()">Tuma Malipo</button><div id="dPayMsg" class="alert hidden"></div>
+<h4>Risiti na Malipo Yangu</h4><div id="myPay"></div></div>
+</section>
+
+<section id="chatSec" class="card hidden">
+<div class="top"><div><strong id="chatTitle">HELP CENTER</strong><div class="hint">Chat ni ya siri kati yako na Admin</div></div>
+<button class="mini sec" onclick="syncChat()">Refresh</button></div>
+<div id="chatList" class="hidden"></div><button id="chatBack" class="mini sec hidden" onclick="closeChat()">⬅ Rudi</button>
+<div id="chatBox" class="chat" style="margin-top:10px"></div>
+<div id="composer"><div class="row"><input id="chatTxt" placeholder="Andika ujumbe..." style="flex:1"/><button class="mini" onclick="sendTxt()">Tuma</button></div>
+<div class="row"><input id="chatFile" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" onchange="sendFile(this)"/>
+<button id="recBtn" class="mini sec" onclick="voice()">🎙 Voice Note</button></div></div>
+<p id="chatSt" class="hint"></p></section>
+</div><div id="modal" class="modal hidden" onclick="this.classList.add('hidden')"><img id="modalImg"/></div>
+
+<script data-cfasync="false">
+const $=id=>document.getElementById(id);let role="customer",mode="register";
+const T_C=
+"<h4>SERA YA FARAGHA YA ABIRIA</h4>"+
+"<p><b>1. Taarifa tunazochukua:</b> majina yako matatu, namba ya simu, barua pepe, makazi, picha ya uso na location yako.</p>"+
+"<p><b>2. Kwa nini tunazichukua:</b> ili tukupatie dereva na safari ndani ya Dar es Salaam.</p>"+
+"<p><b>3. Nani anaziona:</b> Admin wa JOMBO RIDER, na dereva aliyekubali safari yako. Dereva huyo anaona jina lako, simu yako na mahali ulipo.</p>"+
+"<p><b>4. Hatufanyi nini:</b> hatuuzi taarifa zako na hatuzitoi kwa watu wengine.</p>"+
+"<p><b>5. Location:</b> inatumika ukiwa ndani ya mfumo tu, kwa ajili ya safari yako.</p>"+
+"<p><b>6. Kubadili taarifa:</b> unaweza kubadili taarifa na picha yako kwenye MY PROFILE.</p>"+
+"<h4>MASHARTI YA ABIRIA</h4>"+
+"<p><b>1. Usajili:</b> toa taarifa sahihi. Mtu mmoja, akaunti moja. Picha iwe yako halisi.</p>"+
+"<p><b>2. Bei ya bodaboda:</b> abiria 1, mpaka 1.5km ni TZS 1,000. Abiria 2, mpaka 1.5km ni TZS 1,500.</p>"+
+"<p><b>3. Bei ya bajaji:</b> abiria 1, 2 au 3, mpaka 1.5km ni TZS 2,500.</p>"+
+"<p><b>4. Safari ndefu:</b> baada ya 1.5km, bei inaongezeka kulingana na km zinazoongezeka.</p>"+
+"<p><b>5. Malipo:</b> bei inayoonyeshwa kwenye mfumo ndiyo utakayomlipa dereva.</p>"+
+"<p><b>6. OTP:</b> dereva akifika, mpe namba ya OTP iliyo kwenye mfumo wako. Usimpe mtu mwingine yeyote.</p>"+
+"<p><b>7. Kufuta safari:</b> kabla dereva hajakubali, unaweza kufuta mwenyewe. Akishakubali, tuma ujumbe kupitia HELP CENTER.</p>"+
+"<p><b>8. Makosa:</b> kumpiga, kumjeruhi, kumuua, kumuibia, kumtapeli au kumtukana dereva ni kosa la kisheria. Hatua kali za kisheria zitachukuliwa dhidi yako, na inaweza kupelekea akaunti yako kufungwa masaa 720 au kufungwa milele.</p>"+
+"<p><b>9. Msaada na changamoto:</b> changamoto zote ziwasilishwe kupitia HELP CENTER, ili kulinda usalama wa mfumo. Kama changamoto ni kubwa, Admin atakupigia simu ili kuitatua.</p>";
+const T_D=
+"<h4>SERA YA FARAGHA YA DEREVA</h4>"+
+"<p><b>1. Taarifa tunazochukua:</b> majina yako matatu, namba ya simu, barua pepe, makazi, picha ya uso, TIN, NIDA, namba ya leseni na picha za leseni mbele na nyuma.</p>"+
+"<p><b>2. Kwa nini tunazichukua:</b> ili Admin akuthibitishe kuwa wewe ni dereva halali.</p>"+
+"<p><b>3. Nani anaziona:</b> Admin wa JOMBO RIDER. Mteja wa safari yako anaona jina lako na simu yako tu.</p>"+
+"<p><b>4. Hatufanyi nini:</b> hatuuzi taarifa zako na hatuzitoi kwa watu wengine.</p>"+
+"<p><b>5. Location:</b> inatumika ukiwa ndani ya mfumo tu, ili upate abiria walio karibu nawe.</p>"+
+"<p><b>6. Nyaraka:</b> TIN, NIDA na leseni yako haviwezi kutumika kufungua akaunti zaidi ya moja.</p>"+
+"<h4>MASHARTI YA DEREVA</h4>"+
+"<p><b>1. Kuanza kazi:</b> lazima Admin akukubali kwanza. Picha iwe yako halisi, leseni iwe yako halisi.</p>"+
+"<p><b>2. Bei ya bodaboda:</b> abiria 1, mpaka 1.5km ni TZS 1,000. Abiria 2, mpaka 1.5km ni TZS 1,500.</p>"+
+"<p><b>3. Bei ya bajaji:</b> abiria 1, 2 au 3, mpaka 1.5km ni TZS 2,500.</p>"+
+"<p><b>4. Safari ndefu:</b> baada ya 1.5km, bei inaongezeka kulingana na km zinazoongezeka.</p>"+
+"<p><b>5. OTP:</b> anza safari kwa OTP sahihi kutoka kwa mteja pekee.</p>"+
+"<p><b>6. Safari moja:</b> dereva mmoja anafanya safari moja kwa wakati mmoja. Kamilisha kwanza ndipo upate nyingine.</p>"+
+"<p><b>7. Kamisheni:</b> ni 10% ya nauli. Inakatwa safari inapoanza na kuingia kama deni lako.</p>"+
+"<p><b>8. Deni:</b> deni likifika TZS 20,000, hupati abiria mpaka ulipe na Admin athibitishe malipo yako.</p>"+
+"<p><b>9. Request:</b> unapata request za abiria walio ndani ya kilomita 1 kutoka ulipo.</p>"+
+"<p><b>10. Kukataa request ndogo:</b> ukikataa request ya TZS 1,000 mpaka 2,000 zaidi ya mara 2 kwa siku, au mara 15 kwa mwezi, unasimamishwa kupata abiria masaa 48.</p>"+
+"<p><b>11. Mapumziko:</b> ukifanya kazi masaa 18 mfululizo, mfumo hautaruhusu upate abiria mpaka masaa 6 ya mapumziko yapite.</p>"+
+"<p><b>12. Makosa makubwa:</b> kumuua, kumjeruhi, kumuibia au kumtapeli abiria ni kosa kubwa la kisheria. Hatua kali za kisheria zitachukuliwa dhidi yako, na akaunti yako itafungwa milele.</p>"+
+"<p><b>13. Makosa mengine:</b> kumpiga au kumtukana abiria ni kosa la kisheria. Hatua za kisheria zinaweza kuchukuliwa dhidi yako, na akaunti yako itafungwa masaa 720.</p>"+
+"<p><b>14. Msaada na changamoto:</b> changamoto zote ziwasilishwe kupitia HELP CENTER, ili kulinda usalama wa mfumo. Kama changamoto ni kubwa, Admin atakupigia simu ili kuitatua.</p>";
+function eye(id,b){const i=$(id);i.type=i.type==="password"?"text":"password";b.textContent=i.type==="password"?"👁":"🙈"}
+function tog(id){$(id).classList.toggle("hidden")}
+function digits(el,n){el.value=el.value.replace(/\D/g,"").slice(0,n)}
+function tinFmt(el){const d=el.value.replace(/\D/g,"").slice(0,9);el.value=[d.slice(0,3),d.slice(3,6),d.slice(6,9)].filter(Boolean).join("-")}
+function nav(p,panel,btn){document.querySelectorAll("[data-panel^='"+p+"-']").forEach(x=>x.classList.add("hidden"));
+const el=document.querySelector("[data-panel='"+p+"-"+panel+"']");if(el)el.classList.remove("hidden");
+$(p+"Nav").querySelectorAll("button").forEach(b=>b.classList.remove("active"));btn.classList.add("active");
+$("chatSec").classList.toggle("hidden",panel!=="help");
+if(window.__seen)window.__seen(panel);if(panel==="help"&&window.__chat)window.__chat();
+if(panel==="ride"||panel==="req")setTimeout(()=>window.__maps&&window.__maps(),150)}
+function setRole(r){role=r;$("rCust").classList.toggle("active",r==="customer");$("rDrv").classList.toggle("active",r==="driver");
+$("drvExtra").classList.toggle("hidden",r!=="driver");$("termsTxt").innerHTML=r==="driver"?T_D:T_C}
+function setMode(m){mode=m;$("mReg").classList.toggle("active",m==="register");$("mLog").classList.toggle("active",m==="login");
+$("regFields").classList.toggle("hidden",m!=="register");$("confBox").classList.toggle("hidden",m!=="register");
+$("termsBox").classList.toggle("hidden",m!=="register");$("logId").classList.toggle("hidden",m!=="login");
+$("authBtn").textContent=m==="register"?"Kamilisha Usajili":"Ingia (Login)"}
+$("rCust").onclick=()=>setRole("customer");$("rDrv").onclick=()=>setRole("driver");
+$("mReg").onclick=()=>setMode("register");$("mLog").onclick=()=>setMode("login");$("termsTxt").innerHTML=T_C;
+$("authForm").onsubmit=e=>{e.preventDefault();window.__auth&&window.__auth()};
+</script>
+
+<script data-cfasync="false">
+firebase.initializeApp({apiKey:"AIzaSyCD1JZ8aHURpRJO9v-L19PTwOqviv5-O2s",authDomain:"jombo-rider.firebaseapp.com",projectId:"jombo-rider",storageBucket:"jombo-rider.firebasestorage.app",messagingSenderId:"676236829773",appId:"1:676236829773:web:a105b37c32e6e5979a6804"});
+const auth=firebase.auth(),db=firebase.firestore(),ADMIN="jomboridertz@gmail.com";
+const B={a:-7.15,b:-6.55,c:39.0,d:39.55},inDar=(la,ln)=>la>=B.a&&la<=B.b&&ln>=B.c&&ln<=B.d;
+let me=null,vehType="Bodaboda",selfie="",stream=null,stream2=null,cCoord=null,dCoord=null,dropPlace=null,timer=null;
+let roadKm=null,roadCoords=null,routeCache={};
+let cMap,cPin,dPin,cLine,dMap,dMe,dPick,dDrop,dLine,watch=null,cWatch=null,selRide=null,dReady=false,cReady=false;
+let cDrv,cDest,cTripLine,custTripId=null,custTripCache={},lastDrvWrite=0;
+let paySet={accountName:"HALFANI HAMISI HAMADI",airtel:"65877090",yas:"44468640",mpesa:"35642334",halopesa:"251171360"};
+let users=[],rides=[],pays=[],msgs=[],allMsgs=[],activeRide=null,rec,chunks=[],chatUid="",chatName="",unsubs=[],autoUid="",refreshTimer;
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okPass=p=>/^[A-Z](?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{7}$/.test(p||""),okPhone=p=>/^0[67]\d{8}$/.test(p||"");
+const wa=p=>{let d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"255"+d.slice(1):d};
+const ts=v=>v&&v.toDate?v.toDate():null,rDate=r=>ts(r.createdAt)||new Date();
+const fmtT=v=>{const d=ts(v);return d?d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"-"};
+const dayStr=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const stTxt=s=>({pending:"⏳ Inasubiri dereva",accepted:"✅ Dereva amekubali",arrived:"📍 Dereva amefika",ongoing:"Safari inaendelea",completed:"🏁 Imekamilika",cancelled:"❌ Imefutwa"}[s]||s);
+const km=(a,b)=>{const R=6371,x=(b.lat-a.lat)*Math.PI/180,y=(b.lng-a.lng)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(y/2)**2;return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))};
+async function fetchRoute(from,to){try{
+const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),7000);
+const url="https://router.project-osrm.org/route/v1/driving/"+from.lng+","+from.lat+";"+to.lng+","+to.lat+"?overview=full&geometries=geojson";
+const res=await fetch(url,{signal:ctrl.signal});clearTimeout(t);
+const j=await res.json();
+if(!j.routes||!j.routes[0])return null;
+return{km:j.routes[0].distance/1000,coords:j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]])}}
+catch(e){return null}}
+const passN=()=>+$("passengers").value||1;
+function fareOf(k){const extra=Math.max(0,k-1.5);let base,perKm;
+if(vehType==="Bodaboda"){base=passN()>=2?1500:1000;perKm=passN()>=2?750:500}
+else{base=2500;perKm=1000}
+return Math.round((base+extra*perKm)/100)*100}
+const navLink=(la,ln)=>"https://www.google.com/maps/dir/?api=1&destination="+la+","+ln+"&travelmode=driving";
+window.__maps=()=>{if(cMap)cMap.invalidateSize();if(dMap)dMap.invalidateSize()};
+window.__chat=()=>syncChat();
+function startAuto(){if(!me||autoUid===me.uid)return;autoUid=me.uid;const q=[];
+if(me.role==="admin")q.push(db.collection("users"),db.collection("ride_requests"),db.collection("payment_submissions"),db.collection("messages"));
+else if(me.role==="driver")q.push(db.collection("ride_requests").where("status","==","pending"),db.collection("ride_requests").where("driverUid","==",me.uid),db.collection("payment_submissions").where("driverUid","==",me.uid),db.collection("messages"));
+else q.push(db.collection("ride_requests").where("customerUid","==",me.uid),db.collection("messages"));
+q.forEach(x=>{let f=true;unsubs.push(x.onSnapshot(()=>{if(f){f=false;return}queueRefresh()},()=>{}))})}
+function queueRefresh(){if(!me)return;clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{const a=document.activeElement;
+if(a&&["INPUT","TEXTAREA","SELECT"].includes(a.tagName))return queueRefresh();
+if(navigator.vibrate)navigator.vibrate(150);enter()},800)}
+function stopAuto(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];autoUid="";clearTimeout(refreshTimer)}
+function setBadge(id,n){const e=$(id);if(e){e.textContent=n>99?"99+":n;e.style.display=n>0?"block":"none"}}
+const seenKey=k=>"seen_"+k+"_"+(me?me.uid:"");
+window.__seen=p=>{if(!me)return;
+if(p==="help"){localStorage.setItem(seenKey("chat"),Date.now());chatBadge()}
+if(p==="pay"){localStorage.setItem(seenKey("pay"),JSON.stringify(pays.map(x=>x.id+":"+x.status)));payBadge()}};
+function chatBadge(){if(!me)return;const s=+localStorage.getItem(seenKey("chat"))||0;
+setBadge(me.role==="admin"?"b-a-help":me.role==="driver"?"b-d-help":"b-c-help",
+allMsgs.filter(m=>m.senderUid!==me.uid&&(me.role==="admin"?m.senderRole!=="admin":(m.threadUid||m.senderUid)===me.uid)&&(ts(m.createdAt)?ts(m.createdAt).getTime():0)>s).length)}
+function payBadge(){if(!me||me.role!=="driver")return;let s=[];try{s=JSON.parse(localStorage.getItem(seenKey("pay"))||"[]")}catch(e){}
+setBadge("b-d-pay",pays.filter(p=>p.status!=="pending"&&!s.includes(p.id+":"+p.status)).length)}
+function authErr(e){const c=e&&e.code||"";
+if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-login-credentials"].includes(c))return"Email au Password si sahihi. Hakikisha umeandika vizuri kisha jaribu tena.";
+if(c==="auth/invalid-email")return"Email uliyoandika si sahihi. Mfano: jina@gmail.com";
+if(c==="auth/email-already-in-use")return"Email hii imeshasajiliwa. Bonyeza Ingia (Login).";
+if(c==="auth/weak-password")return"Password ni dhaifu. Fuata sheria za password.";
+if(c==="auth/too-many-requests")return"Umejaribu mara nyingi. Subiri kidogo kisha jaribu tena.";
+if(c==="auth/network-request-failed")return"Hakuna mtandao. Angalia internet yako.";
+if(c==="permission-denied")return"Firebase imekataa ruhusa. Wasiliana kupitia HELP CENTER.";
+return"Imeshindwa. Jaribu tena."}
+function alertMsg(id,m,ok){const e=$(id);e.className="alert "+(ok?"ok":"err");e.innerHTML=m}
+function big(s){$("modalImg").src=s;$("modal").classList.remove("hidden")}
+async function checkLic(inp,stId){const f=inp.files[0];inp.dataset.ok="";if(!f)return;
+$(stId).textContent="⏳ Inakagua kama ni leseni...";
+try{if(typeof Tesseract==="undefined")throw new Error("ocr");
+const r=await Tesseract.recognize(f,"eng");
+const t=(r.data.text||"").toUpperCase().replace(/[^A-Z0-9]/g," ");
+const words=["LICENCE","LICENSE","LESENI","DRIVING","TANZANIA","JAMHURI","UDEREVA","TRAFFIC"];
+const hits=words.filter(w=>t.includes(w)).length;
+const hasNum=/\d{6,}/.test(t.replace(/ /g,""));
+if(hits>=2||(hits>=1&&hasNum)){inp.dataset.ok="1";$(stId).textContent="✅ Leseni imethibitishwa."}
+else{inp.value="";inp.dataset.ok="";$(stId).textContent="❌ Hii si leseni. Upload imekataliwa, weka picha ya leseni halisi."}}
+catch(e){inp.value="";$(stId).textContent="❌ Ukaguzi wa leseni umeshindwa. Jaribu picha iliyo wazi."}}
+async function changePass(c,n,cf,st){if($(n).value!==$(cf).value)return $(st).textContent="Password mpya na Thibitisha hazifanani.";
+if(!okPass($(n).value))return $(st).textContent="Password: herufi 8, ianze na kubwa, iwe na ndogo, namba na alama.";
+try{await auth.currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(me.email,$(c).value));
+await auth.currentUser.updatePassword($(n).value);$(c).value=$(n).value=$(cf).value="";
+$(st).textContent="✅ Password imebadilishwa."}catch(e){$(st).textContent="Password ya sasa si sahihi."}}
+async function saveCustProfile(){const f=$("cpFn").value.trim(),m=$("cpMn").value.trim(),l=$("cpLn").value.trim(),ph=$("cpPhone").value.trim(),ad=$("cpAddr").value.trim();
+if(!f||!m||!l||!ad)return $("cpSt").textContent="Jaza majina na makazi.";
+if(!okPhone(ph))return $("cpSt").textContent="Simu ianze 06 au 07, tarakimu 10.";
+try{await db.collection("users").doc(me.uid).update({firstName:f,middleName:m,lastName:l,fullName:f+" "+m+" "+l,phone:ph,address:ad});
+me={...me,firstName:f,middleName:m,lastName:l,name:f+" "+m+" "+l,phone:ph,address:ad};
+$("cpSt").textContent="✅ Taarifa zimehifadhiwa.";enter()}catch(e){$("cpSt").textContent="Imeshindwa. Jaribu tena."}}
+function renderHist(){if(!me)return;const today=dayStr(new Date());
+const show=(inpId,boxId,list,label)=>{const inp=$(inpId);if(!inp.value)inp.value=today;
+const l=list.filter(r=>dayStr(rDate(r))===inp.value).sort((a,b)=>rDate(a)-rDate(b)),tot=l.reduce((s,r)=>s+(+r.fare||0),0);
+$(boxId).innerHTML=(l.length?`<p class="hint">Safari ${l.length} • Jumla: <b>TZS ${tot.toLocaleString()}</b></p>`:"")+
+(l.map(r=>`<div class="req"><b>${esc(r.pickupText)} → ${esc(r.dropoffText)}</b><br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • ${(+r.distanceKm||0).toFixed(1)} km</span><br>${label}: <b>TZS ${(+r.fare||0).toLocaleString()}</b><br><span class="hint">${fmtT(r.createdAt)} • Ilianza: ${fmtT(r.startedAt)} • Ilimalizika: ${fmtT(r.completedAt)}</span></div>`).join("")||"<p class='hint'>Hakuna safari siku hii.</p>")};
+if(me.role==="customer")show("cHistDate","cHist",rides.filter(r=>r.status==="completed"),"Nauli uliyolipa");
+if(me.role==="driver")show("dHistDate","dHist",rides.filter(r=>r.status==="completed"&&r.driverUid===me.uid),"Pesa uliyopokea")}
+function fileUrl(f){return new Promise(res=>{if(!f)return res("");
+if(!f.type.startsWith("image/")){const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f);return}
+const img=new Image(),u=URL.createObjectURL(f);
+img.onload=()=>{const s=Math.min(1,650/Math.max(img.width,img.height)),c=document.createElement("canvas");
+c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.5))};img.onerror=()=>res("");img.src=u})}
+async function sync(){try{const s=await db.collection("settings").doc("payment").get();if(s.exists)paySet={...paySet,...s.data()}}catch(e){}
+if(!me)return;
+if(me.role==="admin"){users=(await db.collection("users").get()).docs.map(d=>({uid:d.id,...d.data(),name:d.data().fullName}));
+pays=(await db.collection("payment_submissions").get()).docs.map(d=>({id:d.id,...d.data()}));
+rides=(await db.collection("ride_requests").get()).docs.map(d=>({id:d.id,...d.data()}))}
+else if(me.role==="customer"){rides=(await db.collection("ride_requests").where("customerUid","==",me.uid).get()).docs.map(d=>({id:d.id,...d.data()}))}
+else{const a=await db.collection("ride_requests").where("status","==","pending").get(),b=await db.collection("ride_requests").where("driverUid","==",me.uid).get(),m={};
+[...a.docs,...b.docs].forEach(d=>m[d.id]={id:d.id,...d.data()});rides=Object.values(m);
+pays=(await db.collection("payment_submissions").where("driverUid","==",me.uid).get()).docs.map(d=>({id:d.id,...d.data()}));
+const mine=await db.collection("users").doc(me.uid).get();if(mine.exists)me={...me,...mine.data(),name:mine.data().fullName}}}
+async function expire(){for(const r of rides.filter(r=>["accepted","arrived"].includes(r.status)&&Date.now()-rDate(r)>30*60000)){
+try{await db.collection("ride_requests").doc(r.id).update({status:"cancelled",cancelledBy:"system"});r.status="cancelled"}catch(e){}}}
+async function forgotPass(){const e=$("resetEmail").value.trim().toLowerCase();if(!e)return $("resetSt").textContent="Weka email.";
+try{await auth.sendPasswordResetEmail(e);$("resetSt").textContent="Link imetumwa. Angalia Inbox au Spam."}catch(x){$("resetSt").textContent=authErr(x)}}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("camBox").classList.add("hidden")}
+function stopCam2(){if(stream2){stream2.getTracks().forEach(t=>t.stop());stream2=null}$("camBox2").classList.add("hidden")}
+async function cam(m){try{stopCam();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:m}}});
+$("vid").srcObject=stream;$("camBox").classList.remove("hidden")}catch(e){$("photoSt").textContent="Ruhusu kamera."}}
+async function cam2(m){try{stopCam2();stream2=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:m}}});
+$("vid2").srcObject=stream2;$("camBox2").classList.remove("hidden")}catch(e){$("cpPhotoSt").textContent="Ruhusu kamera."}}
+function grab(vidId,cnvId){const v=$(vidId);if(!v.srcObject)return null;
+const vw=v.videoWidth||320,vh=v.videoHeight||240,cw=Math.min(vw,vh*3/4),ch=cw*4/3,c=$(cnvId);
+c.width=360;c.height=480;c.getContext("2d").drawImage(v,(vw-cw)/2,Math.max(0,(vh-ch)/2),cw,ch,0,0,360,480);return c}
+function snap(){const c=grab("vid","cnv");if(!c)return $("photoSt").textContent="Washa kamera kwanza.";
+selfie=c.toDataURL("image/jpeg",.55);$("shot").src=selfie;$("shot").classList.remove("hidden");stopCam();
+$("photoSt").textContent="✅ Picha imepigwa."}
+async function snap2(){const c=grab("vid2","cnv2");if(!c)return $("cpPhotoSt").textContent="Washa kamera kwanza.";
+const url=c.toDataURL("image/jpeg",.55);stopCam2();
+try{await db.collection("users").doc(me.uid).update({photoUrl:url});
+me.photoUrl=url;$("cpPhoto").src=url;$("cpPhotoSt").textContent="✅ Picha ya profile imebadilishwa.";enter()}
+catch(e){$("cpPhotoSt").textContent="Imeshindwa kuhifadhi picha."}}
+async function dupCheck(ph,em){
+try{
+const checks=[["phone",ph,"Namba hii ya simu imeshasajiliwa."],["email",em,"Email hii imeshasajiliwa."]];
+if(role==="driver")checks.push(["nida",$("nida").value.trim(),"NIDA hii imeshatumika kufungua account ya dereva."],
+["tinNo",$("tin").value.trim(),"TIN hii imeshatumika kufungua account ya dereva."],
+["licenseNo",$("lic").value.trim(),"Leseni hii imeshatumika kufungua account ya dereva."]);
+for(const [field,val,msg] of checks){if(!val)continue;
+const s=await db.collection("users").where(field,"==",val).limit(1).get();
+if(!s.empty)return msg}return""}
+catch(e){return""}}
+window.__auth=async()=>{const pass=$("pass").value;
+if(mode==="register"&&!okPass(pass))return alertMsg("authMsg","Password: herufi 8, ianze na kubwa, iwe na ndogo, namba na alama.",0);
+try{if(mode==="login"){const email=$("logEmail").value.trim().toLowerCase();
+if(!email||!pass)return alertMsg("authMsg","Weka email na password.",0);
+const cred=await auth.signInWithEmailAndPassword(email,pass);
+if(email===ADMIN){if(role!=="driver"){await auth.signOut();return alertMsg("authMsg","Admin anaingia kupitia Driver.",0)}
+if(!(await db.collection("admins").doc(cred.user.uid).get()).exists){await auth.signOut();return alertMsg("authMsg","Si Admin aliyeidhinishwa.",0)}
+me={uid:cred.user.uid,role:"admin",name:"JOMBO ADMIN",phone:"0698271628",email:ADMIN};return enter()}
+const doc=await db.collection("users").doc(cred.user.uid).get();
+if(!doc.exists){await auth.signOut();return alertMsg("authMsg","Profile haikupatikana.",0)}
+const p={uid:cred.user.uid,...doc.data(),name:doc.data().fullName};
+if(p.role!==role){await auth.signOut();return alertMsg("authMsg",p.role==="driver"?"Akaunti ya Dereva. Bonyeza Driver.":"Akaunti ya Abiria. Bonyeza Customer.",0)}
+if(p.rejected){await auth.signOut();return alertMsg("authMsg","Ombi limekataliwa.",0)}
+if(p.role==="driver"&&!p.approved){await auth.signOut();return alertMsg("authMsg","Dereva bado hajathibitishwa na Admin.",0)}
+if(p.bannedForever){await auth.signOut();return alertMsg("authMsg","🚫 Umefungwa milele.",0)}
+if(+p.adminSuspendedUntil>Date.now()){await auth.signOut();return alertMsg("authMsg","🚫 Umefungwa mpaka "+new Date(+p.adminSuspendedUntil).toLocaleString(),0)}
+if(p.blockedByAdmin){await auth.signOut();return alertMsg("authMsg","Umezuiwa na Admin.",0)}
+me=p;return enter()}
+if(!$("terms").checked)return alertMsg("authMsg","Kubali Masharti kwanza.",0);
+const f=$("fn").value.trim(),m=$("mn").value.trim(),l=$("ln").value.trim(),ph=$("phone").value.trim(),em=$("email").value.trim().toLowerCase(),ad=$("addr").value.trim();
+if(!f||!m||!l||!ph||!em||!ad)return alertMsg("authMsg","Jaza sehemu zote.",0);
+if(!okPhone(ph))return alertMsg("authMsg","Simu ianze 06 au 07, tarakimu 10.",0);
+if(em===ADMIN)return alertMsg("authMsg","Email ya Admin haijisajili.",0);
+if(pass!==$("pass2").value)return alertMsg("authMsg","Password hazifanani.",0);
+if(!selfie)return alertMsg("authMsg","Piga picha ya passport kwanza.",0);
+if(role==="driver"){
+if($("tin").value.replace(/\D/g,"").length!==9)return alertMsg("authMsg","TIN iwe tarakimu 9.",0);
+if($("nida").value.length!==20)return alertMsg("authMsg","NIDA iwe tarakimu 20.",0);
+if($("lic").value.length!==10)return alertMsg("authMsg","Leseni iwe tarakimu 10.",0);
+if(!$("licF").files[0]||$("licF").dataset.ok!=="1")return alertMsg("authMsg","Upload leseni mbele na ikubaliwe kwanza.",0);
+if(!$("licB").files[0]||$("licB").dataset.ok!=="1")return alertMsg("authMsg","Upload leseni nyuma na ikubaliwe kwanza.",0)}
+const dup=await dupCheck(ph,em);if(dup)return alertMsg("authMsg",dup,0);
+const cred=await auth.createUserWithEmailAndPassword(em,pass);
+const dup2=await dupCheck(ph,em);
+if(dup2){try{await cred.user.delete()}catch(e){await auth.signOut()}
+return alertMsg("authMsg",dup2,0)}
+const data={uid:cred.user.uid,role,firstName:f,middleName:m,lastName:l,fullName:f+" "+m+" "+l,phone:ph,email:em,address:ad,photoUrl:selfie,approved:role!=="driver",rejected:false,blockedByAdmin:false,bannedForever:false,adminSuspendedUntil:0,autoSuspendedUntil:0,dormantUntil:0,workStartAt:0,debt:0,termsAccepted:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+if(role==="driver"){data.vehicle=$("veh").value;data.tinNo=$("tin").value.trim();data.nida=$("nida").value.trim();data.licenseNo=$("lic").value.trim();
+data.licenseFrontUrl=await fileUrl($("licF").files[0]);data.licenseBackUrl=await fileUrl($("licB").files[0])}
+await db.collection("users").doc(cred.user.uid).set(data);
+if(role==="driver"){await auth.signOut();return alertMsg("authMsg","Usajili umetumwa! Subiri Admin akuthibitishe.",1)}
+me={...data,name:data.fullName};localStorage.setItem("welcome","1");enter()}catch(e){alertMsg("authMsg",authErr(e),0)}};
+function uStatus(u){if(u.bannedForever)return"🚫 Milele";if(+u.adminSuspendedUntil>Date.now())return"🚫 Mpaka "+new Date(+u.adminSuspendedUntil).toLocaleString();
+if(u.role==="driver"&&+u.autoSuspendedUntil>Date.now())return"⏸ Hapati abiria";if(u.role==="driver"&&+u.dormantUntil>Date.now())return"😴 Dormant";
+if(u.role==="driver")return u.rejected?"❌ Amekataliwa":u.approved?(+u.debt>=20000?"🚫 Deni":"✅ Amekubaliwa"):"⏳ Anasubiri";
+return u.blockedByAdmin?"🚫 Amefungwa":"✅ Hai"}
+const uCard=u=>`<div class="req"><b>${esc(u.name)}</b><br><span class="hint">${esc(u.phone)} • ${esc(u.email)} • ${uStatus(u)}</span><br><button class="mini" onclick="profile('${u.uid}')">Tazama Profile</button></div>`;
+function profile(uid){const u=users.find(x=>x.uid===uid);if(!u)return;
+const img=(s,l)=>s?`<div class="hint">${l}</div><img src="${s}" class="thumb" onclick="big(this.src)"/>`:`<div class="hint">${l}: Hakuna</div>`;
+const acc=encodeURIComponent("Hongera "+u.name+"! Ombi lako la dereva JOMBO RIDER limekubaliwa.");
+const rej=encodeURIComponent("Habari "+u.name+", ombi lako la dereva JOMBO RIDER halikukubaliwa.");
+const unb=encodeURIComponent("Habari "+u.name+", malipo yamethibitishwa, umefunguliwa JOMBO RIDER.");let act="";
+if(u.role==="driver"&&!u.approved&&!u.rejected)act=`<button class="mini grn" onclick="setUser('${u.uid}',{approved:true,rejected:false})">✅ Kubali</button><button class="mini red" onclick="if(confirm('Mkatae?'))setUser('${u.uid}',{approved:false,rejected:true})">❌ Kataa</button><br><a class="mini grn" target="_blank" href="https://wa.me/${wa(u.phone)}?text=${acc}">WhatsApp Kubaliwa</a><a class="mini sec" href="mailto:${esc(u.email)}?body=${acc}">Email Kubaliwa</a><br><a class="mini red" target="_blank" href="https://wa.me/${wa(u.phone)}?text=${rej}">WhatsApp Kukataliwa</a><a class="mini sec" href="mailto:${esc(u.email)}?body=${rej}">Email Kukataliwa</a>`;
+if(u.role==="driver"&&+u.debt>=20000)act+=`<br><button class="mini grn" onclick="setUser('${u.uid}',{debt:0,blockedByAdmin:false})">🔓 Mfungulie</button><a class="mini grn" target="_blank" href="https://wa.me/${wa(u.phone)}?text=${unb}">WhatsApp Umefunguliwa</a>`;
+act+=`<br><b>Admin:</b><br><button class="mini red" onclick="if(confirm('Funga masaa 720?'))setUser('${u.uid}',{adminSuspendedUntil:Date.now()+720*36e5,bannedForever:false})">🚫 Masaa 720</button><button class="mini red" onclick="if(confirm('Funga MILELE?'))setUser('${u.uid}',{bannedForever:true,blockedByAdmin:true})">🚫 Milele</button><button class="mini grn" onclick="setUser('${u.uid}',{bannedForever:false,adminSuspendedUntil:0,autoSuspendedUntil:0,dormantUntil:0,blockedByAdmin:false,workStartAt:Date.now()})">🔓 Fungulia</button>`;
+const my=rides.filter(r=>u.role==="driver"?r.driverUid===u.uid:r.customerUid===u.uid),sum=my.reduce((s,r)=>s+(+r.fare||0),0);
+$("profile").innerHTML=`<h4>${esc(u.name)}</h4>${img(u.photoUrl,"Picha ya Uso")}<div>Aina: ${u.role==="driver"?"Dereva":"Mteja"} • ${uStatus(u)}</div><div>Simu: ${esc(u.phone)}<br>Email: ${esc(u.email)}<br>Makazi: ${esc(u.address)}</div>${u.role==="driver"?`<div>Chombo: ${esc(u.vehicle)}<br>TIN: ${esc(u.tinNo)}<br>NIDA: ${esc(u.nida)}<br>Leseni: ${esc(u.licenseNo)}<br>Deni: TZS ${(+u.debt||0).toLocaleString()}</div>${img(u.licenseFrontUrl,"Leseni Mbele")}${img(u.licenseBackUrl,"Leseni Nyuma")}`:""}<div style="margin-top:10px">${act}</div><h4>History (${my.length})</h4><div>Jumla TZS ${sum.toLocaleString()} • Kamisheni TZS ${Math.round(sum*.1).toLocaleString()}</div>${my.map(r=>`<div class="req">${rDate(r).toLocaleString()}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}<br>TZS ${(+r.fare||0).toLocaleString()} • ${esc(r.status)}</div>`).join("")}<button class="mini sec" onclick="$('profile').classList.add('hidden')">Funga</button>`;
+$("profile").classList.remove("hidden");$("profile").scrollIntoView({behavior:"smooth"})}
+async function setUser(uid,p){await db.collection("users").doc(uid).update(p);$("profile").classList.add("hidden");enter()}
+const payCard=(p,adm)=>{const rc=encodeURIComponent("RISITI JOMBO RIDER\n"+(p.fullName||p.driverName)+"\nTZS "+(+p.amount||0).toLocaleString()+"\n"+(p.network||"")+"\n"+(p.transactionId||"")+"\n"+p.status);
+return`<div class="req"><b>${esc(p.fullName||p.driverName)}</b><br><span class="hint">${esc(p.phone)} • ${esc(p.network)} • TZS ${(+p.amount||0).toLocaleString()}<br>Tx: ${esc(p.transactionId)} • <b>${esc(p.status)}</b></span><br>${adm&&p.status==="pending"?`<button class="mini grn" onclick="payOk('${p.id}')">✅ Kubali</button><button class="mini red" onclick="if(confirm('Kataa?'))payNo('${p.id}')">❌ Kataa</button>`:""}${adm?`<a class="mini grn" target="_blank" href="https://wa.me/${wa(p.phone)}?text=${rc}">WhatsApp Risiti</a><a class="mini sec" href="mailto:${esc(p.driverEmail)}?body=${rc}">Email Risiti</a>`:""}</div>`};
+const custRide=r=>{const show=r.driverName&&["accepted","arrived","ongoing"].includes(r.status);
+return`<b>Safari Yako</b><br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • ${(+r.distanceKm||0).toFixed(1)} km • TZS ${(+r.fare||0).toLocaleString()}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}</span><br>Hali: <b>${stTxt(r.status)}</b>${r.driverName?`<br>Dereva: <b>${esc(r.driverName)}</b>${show?" • "+esc(r.driverPhone):""}`:""}${show?`<br><a class="mini grn" target="_blank" href="https://wa.me/${wa(r.driverPhone)}">💬 WhatsApp Dereva</a><a class="mini" href="tel:+${wa(r.driverPhone)}">📞 Piga Dereva</a>`:""}${r.otpCode&&["accepted","arrived"].includes(r.status)?`<br><span class="otp">OTP: ${esc(r.otpCode)}</span><div class="hint">Mpe dereva OTP akifika.</div>`:""}${r.status==="pending"?`<br><button class="mini red" onclick="cancelRide('${r.id}')">Futa Safari</button>`:""}${["accepted","arrived"].includes(r.status)?`<div class="hint">Dereva amekubali. Kufuta, tuma ujumbe kupitia HELP CENTER.</div>`:""}`};
+const drvRide=r=>{let act="";
+if(r.status==="pending")act=`<button class="mini grn" onclick="accept('${r.id}')">Kubali Safari</button><button class="mini red" onclick="reject('${r.id}')">Kataa Request</button>`;
+else if(r.status==="accepted")act=`<button class="mini" onclick="setRide('${r.id}','arrived')">📍 Nimefika</button>`;
+else if(r.status==="arrived")act=`<label>OTP ya Mteja</label><input id="otp-${r.id}" inputmode="numeric" maxlength="6"/><button class="mini grn" onclick="start('${r.id}')">Anza Safari</button>`;
+else if(r.status==="ongoing")act=`<button class="mini grn" onclick="finish('${r.id}')">🏁 Kamilisha Safari</button>`;
+const show=["accepted","arrived","ongoing"].includes(r.status);
+return`<div class="req"><b>${esc(r.customerName)}</b>${show?" • "+esc(r.customerPhone):""}<br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • ${(+r.distanceKm||0).toFixed(1)} km • TZS ${(+r.fare||0).toLocaleString()}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}</span><br>Hali: <b>${stTxt(r.status)}</b><br>${show?`<a class="mini grn" target="_blank" href="https://wa.me/${wa(r.customerPhone)}">💬 WhatsApp Mteja</a><a class="mini" href="tel:+${wa(r.customerPhone)}">📞 Piga Mteja</a><br>`:""}<button class="mini sec" onclick="showRide('${r.id}')">🗺 Ramani</button><a class="mini grn" target="_blank" href="${navLink(r.pickupLat,r.pickupLng)}">🧭 Kwa Mteja</a><a class="mini" target="_blank" href="${navLink(r.dropoffLat,r.dropoffLng)}">🧭 Anakoenda</a><br>${act}</div>`};
+async function drvRules(){const now=Date.now(),H=36e5;let patch=null;
+if(+me.dormantUntil>now)return"😴 Dormant mpaka "+new Date(+me.dormantUntil).toLocaleString();
+if(!+me.workStartAt||(+me.dormantUntil&&+me.dormantUntil<=now))patch={workStartAt:now,dormantUntil:0};
+else if(now-+me.workStartAt>=18*H)patch={dormantUntil:now+6*H,workStartAt:now+6*H};
+if(patch){me={...me,...patch};try{await db.collection("users").doc(me.uid).update(patch)}catch(e){}}
+if(+me.dormantUntil>now)return"😴 Dormant mpaka "+new Date(+me.dormantUntil).toLocaleString();
+if(+me.autoSuspendedUntil>now)return"⏸ Hupati abiria mpaka "+new Date(+me.autoSuspendedUntil).toLocaleString();
+if(+me.debt>=20000)return"🚫 Umefungwa kwa deni. Lipa, Admin athibitishe.";return""}
+async function enter(){try{await sync();await expire()}catch(e){}startAuto();$("authSec").classList.add("hidden");
+$("badge").innerHTML=(me.photoUrl?`<img src="${me.photoUrl}"/>`:"")+esc(me.role.toUpperCase()+": "+me.name);
+if(me.role==="admin"){$("adminSec").classList.remove("hidden");
+$("pName").value=paySet.accountName||"";$("pAir").value=paySet.airtel||"";$("pYas").value=paySet.yas||"";$("pMpe").value=paySet.mpesa||"";$("pHalo").value=paySet.halopesa||"";
+$("totC").textContent=users.filter(u=>u.role==="customer").length;$("totD").textContent=users.filter(u=>u.role==="driver").length;
+const apps=users.filter(u=>u.role==="driver"&&!u.approved&&!u.rejected);
+setBadge("b-a-apps",apps.length);setBadge("b-a-pays",pays.filter(p=>p.status==="pending").length);
+setBadge("b-a-inc",rides.filter(r=>["accepted","arrived"].includes(r.status)).length);
+$("pendDrv").innerHTML=apps.map(uCard).join("")||"<p class='hint'>Hakuna.</p>";
+$("stuck").innerHTML=rides.filter(r=>["accepted","arrived"].includes(r.status)).map(r=>`<div class="req"><b>Dereva:</b> ${esc(r.driverName)} • ${esc(r.driverPhone)}<br><b>Mteja:</b> ${esc(r.customerName)} • ${esc(r.customerPhone)}<br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • TZS ${(+r.fare||0).toLocaleString()} • ${stTxt(r.status)} • Dakika ${Math.floor((Date.now()-rDate(r))/60000)}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}</span><br><button class="mini red" onclick="admCancel('${r.id}')">🧹 Futa Safari Hii</button></div>`).join("")||"<p class='hint'>Hakuna zilizokwama.</p>";
+$("pendPay").innerHTML=pays.filter(p=>p.status==="pending").map(p=>payCard(p,1)).join("")||"<p class='hint'>Hakuna.</p>";
+$("allPay").innerHTML=pays.map(p=>payCard(p,1)).join("")||"<p class='hint'>Hakuna.</p>";
+$("allCust").innerHTML=users.filter(u=>u.role==="customer").map(uCard).join("")||"<p class='hint'>Hakuna.</p>";
+$("allDrv").innerHTML=users.filter(u=>u.role==="driver").map(uCard).join("")||"<p class='hint'>Hakuna.</p>"}
+else if(me.role==="customer"){$("custSec").classList.remove("hidden");
+$("cWel").textContent="Karibu, "+me.name;$("cMeta").textContent=me.phone+" • "+me.email;
+$("cpPhoto").src=me.photoUrl||"";$("cpFn").value=me.firstName||"";$("cpMn").value=me.middleName||"";$("cpLn").value=me.lastName||"";
+$("cpPhone").value=me.phone||"";$("cpEmail").value=me.email||"";$("cpAddr").value=me.address||"";
+initCMap();passLimit();updFare();custLoc();
+if(localStorage.getItem("welcome")==="1"){localStorage.removeItem("welcome");alertMsg("cMsg","🎉 Hongera "+esc(me.name)+"! Account yako ya JOMBO RIDER imetengenezwa.",1)}
+const my=[...rides].sort((a,b)=>rDate(b)-rDate(a));
+if(my[0]){activeRide=my[0].id;$("cRide").classList.remove("hidden");$("cRide").innerHTML=custRide(my[0]);
+if(my[0].status==="ongoing")showCustTrip(my[0]);
+else{custTripId=null;$("cTrip").classList.add("hidden");
+[cDrv,cDest,cTripLine].forEach(x=>{if(x&&cMap)cMap.removeLayer(x)});cDrv=cDest=cTripLine=null}}renderHist()}
+else{$("drvSec").classList.remove("hidden");
+$("dWel").textContent="Karibu, "+me.name;$("dMeta").textContent=(me.vehicle||"")+" • "+me.phone;$("dpPhoto").src=me.photoUrl||"";
+$("dpInfo").innerHTML=`<div><b>${esc(me.name)}</b></div><div>Simu: ${esc(me.phone)}<br>Email: ${esc(me.email)}<br>Makazi: ${esc(me.address)}<br>Chombo: ${esc(me.vehicle)}<br>TIN: ${esc(me.tinNo)}<br>NIDA: ${esc(me.nida)}<br>Leseni: ${esc(me.licenseNo)}<br>Deni: TZS ${(+me.debt||0).toLocaleString()}</div>${me.licenseFrontUrl?`<img src="${me.licenseFrontUrl}" class="thumb" onclick="big(this.src)"/>`:""}${me.licenseBackUrl?`<img src="${me.licenseBackUrl}" class="thumb" onclick="big(this.src)"/>`:""}`;
+$("debt").textContent="TZS "+(+me.debt||0).toLocaleString();
+const block=await drvRules();$("dBlock").classList.toggle("hidden",!block);$("dBlock").textContent=block;
+$("payChan2").innerHTML=`<b>Malipo (${esc(paySet.accountName)}):</b> Airtel ${esc(paySet.airtel)} | Yas ${esc(paySet.yas)} | M-Pesa ${esc(paySet.mpesa)} | HaloPesa ${esc(paySet.halopesa)}`;
+const rej=me.rejectedRides||[],mine=rides.filter(r=>["accepted","arrived","ongoing"].includes(r.status)&&r.driverUid===me.uid);let pend=[];
+if(!block&&!mine.length&&dCoord)pend=rides.filter(r=>r.status==="pending"&&Date.now()-rDate(r)<=30*60000&&r.vehicle===me.vehicle&&!rej.includes(r.id)&&km(dCoord,{lat:+r.pickupLat,lng:+r.pickupLng})<=1);
+setBadge("b-d-req",pend.length);payBadge();const open=[...mine,...pend];if(open[0])activeRide=open[0].id;
+$("reqList").innerHTML=block?"<p class='hint'>Huwezi kupokea request.</p>":mine.length?"<p class='hint'>Kamilisha safari hii kwanza ndipo upate nyingine.</p>"+mine.map(drvRide).join(""):!dCoord?"<p class='hint'>📍 Location inawaka yenyewe...</p>":open.map(drvRide).join("")||"<p class='hint'>Hakuna request ya "+esc(me.vehicle)+" ndani ya 1km.</p>";
+$("myPay").innerHTML=pays.map(p=>payCard(p,0)).join("")||"<p class='hint'>Hujalipa bado.</p>";
+renderHist();initDMap();const f=open.find(r=>r.id===selRide)||open[0];if(f)showRide(f.id);
+drvLoc()}syncChat()}
+async function logout(){stopCam();stopCam2();stopAuto();localStorage.removeItem("welcome");
+if(watch!==null)navigator.geolocation.clearWatch(watch);
+if(cWatch!==null)navigator.geolocation.clearWatch(cWatch);
+watch=cWatch=null;dReady=cReady=false;cCoord=dCoord=null;roadKm=null;roadCoords=null;
+custTripId=null;cDrv=cDest=cTripLine=null;
+await auth.signOut();me=null;chatUid="";users=rides=pays=msgs=allMsgs=[];
+$("logEmail").value=$("pass").value=$("pass2").value="";
+["adminSec","custSec","drvSec","chatSec"].forEach(i=>$(i).classList.add("hidden"));
+$("authSec").classList.remove("hidden");$("badge").textContent="Hujajisajili"}
+async function savePay(){try{paySet={accountName:$("pName").value.trim(),airtel:$("pAir").value.trim(),yas:$("pYas").value.trim(),mpesa:$("pMpe").value.trim(),halopesa:$("pHalo").value.trim()};
+await db.collection("settings").doc("payment").set(paySet,{merge:true});$("paySt").textContent="Imehifadhiwa."}
+catch(e){$("paySt").textContent="Imeshindwa."}}
+async function cleanOld(){const old=rides.filter(r=>r.status==="pending"&&Date.now()-rDate(r)>30*60000);
+if(!old.length)return alertMsg("admMsg","Hakuna za zamani.",1);if(!confirm("Futa "+old.length+"?"))return;
+for(const r of old)await db.collection("ride_requests").doc(r.id).update({status:"cancelled",cancelledBy:"admin"});
+alertMsg("admMsg","Zimefutwa.",1);enter()}
+async function admCancel(id){const r=rides.find(x=>x.id===id);if(!r||!["accepted","arrived"].includes(r.status))return;
+if(!confirm("Umeshathibitisha kwa mteja "+r.customerName+" ("+r.customerPhone+") safari haikufanyika?\nDereva: "+r.driverName+"\nTZS "+(+r.fare||0).toLocaleString()))return;
+await db.collection("ride_requests").doc(id).update({status:"cancelled",cancelledBy:"admin"});
+alertMsg("admMsg","Imefutwa. Dereva anaweza kupata request mpya.",1);enter()}
+async function payOk(id){const ref=db.collection("payment_submissions").doc(id),s=await ref.get();if(!s.exists)return;
+const p=s.data(),ur=db.collection("users").doc(p.driverUid),us=await ur.get();
+await ref.update({status:"approved"});await ur.update({debt:Math.max(0,(us.exists?+us.data().debt||0:0)-(+p.amount||0))});
+alertMsg("admMsg","Malipo yamekubaliwa. Tuma risiti.",1);enter()}
+async function payNo(id){await db.collection("payment_submissions").doc(id).update({status:"rejected"});enter()}
+async function sendPay(){const name=$("payName").value.trim(),ph=$("payPhone").value.trim(),amt=+$("payAmt").value,tx=$("payTx").value.trim().toUpperCase();
+if(name.split(/\s+/).length<3)return alertMsg("dPayMsg","Majina matatu kamili.",0);
+if(!okPhone(ph))return alertMsg("dPayMsg","Simu ianze 06 au 07, tarakimu 10.",0);
+if(!amt||!tx)return alertMsg("dPayMsg","Jaza sehemu zote.",0);
+try{const dup=await db.collection("payment_submissions").where("driverUid","==",me.uid).where("transactionId","==",tx).get();
+if(!dup.empty)return alertMsg("dPayMsg","Transaction ID imeshatumika.",0);
+await db.collection("payment_submissions").add({driverUid:me.uid,driverName:me.name,driverEmail:me.email,fullName:name,phone:ph,network:$("payNet").value,amount:amt,transactionId:tx,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+alertMsg("dPayMsg","Yametumwa. Subiri Admin athibitishe.",1);enter()}catch(e){alertMsg("dPayMsg","Imeshindwa. Jaribu tena.",0)}}
+function setVeh(v){vehType=v;$("vBoda").classList.toggle("active",v==="Bodaboda");$("vBaj").classList.toggle("active",v==="Bajaji");passLimit();updFare()}
+function passLimit(){const max=vehType==="Bodaboda"?2:3,sel=$("passengers"),old=+sel.value||1;sel.innerHTML="";
+for(let i=1;i<=max;i++)sel.innerHTML+=`<option value="${i}">${i} Abiria</option>`;sel.value=Math.min(old,max);
+$("passLbl").textContent=vehType==="Bodaboda"?"Abiria (Bodaboda: 1 = 1,000/1.5km, 2 = 1,500/1.5km)":"Abiria (Bajaji: 1, 2 au 3 = 2,500/1.5km)"}
+function updFare(){const from=cCoord||{lat:-6.816,lng:39.28},to=dropPlace||{lat:-6.88,lng:39.26};
+const k=(dropPlace&&roadKm!==null)?roadKm:km(from,to),n=passN();
+$("fare").textContent="TZS "+fareOf(k).toLocaleString();
+$("dist").textContent="Umbali: "+k.toFixed(1)+" km"+((dropPlace&&roadKm!==null)?" (barabara halisi)":"")+" • "+vehType+" • Abiria "+n+" • Bei TZS "+fareOf(k).toLocaleString()}
+async function refreshRoad(){if(!cCoord||!dropPlace)return;
+$("dist").textContent="⏳ Inahesabu umbali wa barabara halisi...";
+const r=await fetchRoute(cCoord,dropPlace);
+if(r){roadKm=r.km;roadCoords=r.coords}else{roadKm=null;roadCoords=null}
+updFare();drawC()}
+function custLoc(){if(!navigator.geolocation)return $("cLoc").textContent="Hakuna GPS.";
+if(cWatch!==null)return;
+cWatch=navigator.geolocation.watchPosition(p=>{const la=p.coords.latitude,ln=p.coords.longitude;
+if(!inDar(la,ln)){$("cLoc").textContent="⚠️ Uko nje ya Dar es Salaam.";return}
+const first=!cCoord;cCoord={lat:la,lng:ln};
+$("cLoc").textContent="📍 GPS imewaka: "+la.toFixed(5)+", "+ln.toFixed(5);
+$("pickup").value="GPS ("+la.toFixed(4)+", "+ln.toFixed(4)+")";
+if(cPin)cPin.setLatLng([la,ln]);if(cMap&&first&&!custTripId)cMap.setView([la,ln],14);
+if(first&&dropPlace)refreshRoad();else updFare();
+if(first)drawC();
+if(!cReady){cReady=true;enter()}},
+()=>{$("cLoc").textContent="Ruhusu Location, kisha bonyeza Washa Location.";cWatch=null},
+{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}
+function makeMap(id){const m=L.map(id,{maxBounds:L.latLngBounds([B.a,B.c],[B.b,B.d]),maxBoundsViscosity:1,minZoom:10}).setView([-6.816,39.28],12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(m);return m}
+function initCMap(){if(typeof L==="undefined")return;if(!cMap){cMap=makeMap("cMap");cPin=L.marker([-6.816,39.28]).addTo(cMap).bindPopup("Ulipo")}setTimeout(()=>cMap.invalidateSize(),150)}
+function initDMap(){if(typeof L==="undefined")return;if(!dMap)dMap=makeMap("dMap");setTimeout(()=>dMap.invalidateSize(),150)}
+function shareDrvLoc(){if(!me||me.role!=="driver"||!dCoord)return;
+const now=Date.now();if(now-lastDrvWrite<8000)return;
+const r=rides.find(x=>x.driverUid===me.uid&&x.status==="ongoing");if(!r)return;
+lastDrvWrite=now;
+db.collection("ride_requests").doc(r.id).update({driverLat:dCoord.lat,driverLng:dCoord.lng,driverLocAt:now}).catch(()=>{})}
+function drvLoc(){if(!navigator.geolocation)return $("dLoc").textContent="Hakuna GPS.";
+if(watch!==null)return;
+watch=navigator.geolocation.watchPosition(p=>{const la=p.coords.latitude,ln=p.coords.longitude;dCoord={lat:la,lng:ln};shareDrvLoc();
+$("dLoc").textContent="📍 GPS imewaka, uko: "+la.toFixed(5)+", "+ln.toFixed(5)+(inDar(la,ln)?"":" (nje ya Dar)");initDMap();
+if(!dMe)dMe=L.marker([la,ln]).addTo(dMap).bindPopup("Wewe");else dMe.setLatLng([la,ln]);
+if(selRide)showRide(selRide,1);if(!dReady){dReady=true;enter()}},
+()=>{$("dLoc").textContent="Ruhusu Location, kisha bonyeza Washa Location.";watch=null},
+{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}
+function showRide(id,keep){const r=rides.find(x=>x.id===id);if(!r)return;selRide=activeRide=id;initDMap();if(!dMap)return;
+const pk=[+r.pickupLat,+r.pickupLng],dp=[+r.dropoffLat,+r.dropoffLng];
+[dPick,dDrop,dLine].forEach(x=>{if(x)dMap.removeLayer(x)});
+dPick=L.marker(pk).addTo(dMap).bindPopup("Mteja: "+esc(r.customerName));
+dDrop=L.marker(dp).addTo(dMap).bindPopup("Anakoenda: "+esc(r.dropoffText));
+const cached=routeCache[id];
+dLine=L.polyline(cached?cached.coords:[pk,dp],{color:"#15803d",weight:4}).addTo(dMap);
+if(!keep)dMap.fitBounds(dLine.getBounds(),{padding:[25,25]});
+$("dMapInfo").textContent=(dCoord?km(dCoord,{lat:pk[0],lng:pk[1]}).toFixed(1)+" km mpaka kwa mteja • ":"")+"Safari: "+(+r.distanceKm||0).toFixed(1)+" km (barabara) • Abiria "+(r.passengers||1)+" • TZS "+(+r.fare||0).toLocaleString();
+if(!cached){routeCache[id]={coords:[pk,dp],loading:true};
+fetchRoute({lat:pk[0],lng:pk[1]},{lat:dp[0],lng:dp[1]}).then(rt=>{
+if(rt){routeCache[id]=rt;if(selRide===id)showRide(id,1)}
+else delete routeCache[id]})}}
+function drawC(){if(custTripId)return;if(!cMap||typeof L==="undefined")return;const c=cCoord||{lat:-6.816,lng:39.28},d=dropPlace||{lat:-6.88,lng:39.26};
+if(cLine)cMap.removeLayer(cLine);
+cLine=L.polyline(roadCoords&&dropPlace?roadCoords:[[c.lat,c.lng],[d.lat,d.lng]],{color:"#14532d",weight:4}).addTo(cMap);
+cMap.fitBounds(cLine.getBounds(),{padding:[20,20]})}
+async function showCustTrip(r){if(!cMap||typeof L==="undefined")return;
+custTripId=r.id;
+const pk=[+r.pickupLat,+r.pickupLng],dp=[+r.dropoffLat,+r.dropoffLng];
+const drv=(r.driverLat&&r.driverLng)?[+r.driverLat,+r.driverLng]:pk;
+const remain=km({lat:drv[0],lng:drv[1]},{lat:dp[0],lng:dp[1]});
+const mins=Math.max(1,Math.round(remain/25*60));
+$("cTrip").classList.remove("hidden");
+$("cTrip").innerHTML="🧭 <b>Safari imeanza</b><br>Unaenda: <b>"+esc(r.dropoffText)+"</b><br><span class='hint'>Umbali uliobaki: "+remain.toFixed(1)+" km • Takribani dakika "+mins+"</span>";
+if(!cDest)cDest=L.marker(dp).addTo(cMap);else cDest.setLatLng(dp);
+cDest.bindPopup("Unakoenda: "+esc(r.dropoffText));
+if(!cDrv)cDrv=L.circleMarker(drv,{radius:9,color:"#fff",weight:2,fillColor:"#2563eb",fillOpacity:1}).addTo(cMap);
+else cDrv.setLatLng(drv);
+cDrv.bindPopup("Dereva: "+esc(r.driverName));
+const cache=custTripCache[r.id];
+if(cTripLine)cMap.removeLayer(cTripLine);
+cTripLine=L.polyline(cache&&cache.coords?cache.coords:[pk,dp],{color:"#15803d",weight:5}).addTo(cMap);
+if(!cache||!cache.fitted){cMap.fitBounds(cTripLine.getBounds(),{padding:[25,25]});
+custTripCache[r.id]={...(cache||{}),fitted:true}}
+if(!cache||!cache.coords){custTripCache[r.id]={...(custTripCache[r.id]||{}),coords:[pk,dp],loading:true};
+const rt=await fetchRoute({lat:pk[0],lng:pk[1]},{lat:dp[0],lng:dp[1]});
+if(rt){custTripCache[r.id].coords=rt.coords;
+if(custTripId===r.id)showCustTrip(r)}}}
+function searchPlace(){const q=$("drop").value.trim();clearTimeout(timer);if(q.length<3)return $("sugg").classList.add("hidden");
+timer=setTimeout(async()=>{try{const vb=B.c+","+B.b+","+B.d+","+B.a;
+const res=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=tz&bounded=1&viewbox="+vb+"&q="+encodeURIComponent(q+", Dar es Salaam"));
+const list=(await res.json()).filter(p=>inDar(+p.lat,+p.lon));$("sugg").classList.remove("hidden");
+$("sugg").innerHTML=list.length?list.map(p=>`<div class="req" style="cursor:pointer" onclick="pickPlace('${esc(p.display_name).replace(/'/g,"")}',${p.lat},${p.lon})">📍 ${esc(p.display_name)}</div>`).join(""):"<div class='hint'>Hakuna eneo la Dar lililopatikana.</div>"}
+catch(e){$("sugg").classList.remove("hidden");$("sugg").innerHTML="<div class='hint'>Mtandao umeshindwa.</div>"}},400)}
+function pickPlace(name,la,ln){if(!inDar(+la,+ln))return alertMsg("cMsg","Nje ya Dar es Salaam.",0);
+dropPlace={name,lat:+la,lng:+ln};roadKm=null;roadCoords=null;
+$("drop").value=name;$("sugg").classList.add("hidden");
+if(!dPin&&cMap)dPin=L.marker([la,ln]).addTo(cMap).bindPopup("Unakoenda");else if(dPin)dPin.setLatLng([la,ln]);
+updFare();drawC();refreshRoad()}
+async function sendRide(){const n=passN(),max=vehType==="Bodaboda"?2:3;
+if(n>max)return alertMsg("cMsg",vehType+" inabeba "+max+" tu.",0);
+if(!dropPlace)return alertMsg("cMsg","Chagua eneo kutoka orodhani.",0);
+if(!cCoord){custLoc();return alertMsg("cMsg","Subiri location iwake, tuma tena.",0)}
+if(!inDar(cCoord.lat,cCoord.lng)||!inDar(dropPlace.lat,dropPlace.lng))return alertMsg("cMsg","Dar es Salaam pekee.",0);
+alertMsg("cMsg","⏳ Inahesabu umbali wa barabara halisi...",1);
+const rt=await fetchRoute(cCoord,dropPlace);
+const k=rt?rt.km:km(cCoord,dropPlace);
+if(rt){roadKm=rt.km;roadCoords=rt.coords;updFare();drawC()}
+try{const ref=await db.collection("ride_requests").add({customerUid:me.uid,customerPhone:me.phone,customerName:me.name,verifiedPhone:me.phone,vehicle:vehType,passengers:n,pickupText:$("pickup").value,pickupLat:cCoord.lat,pickupLng:cCoord.lng,dropoffText:dropPlace.name,dropoffLat:dropPlace.lat,dropoffLng:dropPlace.lng,distanceKm:k,fare:fareOf(k),status:"pending",driverUid:"",driverName:"",driverPhone:"",otpCode:"",commissionCharged:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+activeRide=ref.id;alertMsg("cMsg","Request imetumwa! Umbali wa barabara "+k.toFixed(1)+" km, abiria "+n+", bei TZS "+fareOf(k).toLocaleString(),1);enter()}catch(e){alertMsg("cMsg","Imeshindwa. Jaribu tena.",0)}}
+async function cancelRide(id){if(!confirm("Futa safari?"))return;
+await db.collection("ride_requests").doc(id).update({status:"cancelled",cancelledBy:"customer"});enter()}
+async function accept(id){const m=await drvRules();if(m)return alert(m);
+const mine=await db.collection("ride_requests").where("driverUid","==",me.uid).get();
+if(mine.docs.some(d=>["accepted","arrived","ongoing"].includes(d.data().status)))return alert("Una safari inayoendelea. Kamilisha kwanza.");
+await db.collection("ride_requests").doc(id).update({status:"accepted",acceptedAt:firebase.firestore.FieldValue.serverTimestamp(),otpCode:String(Math.floor(100000+Math.random()*900000)),driverUid:me.uid,driverPhone:me.phone,driverName:me.name});
+activeRide=selRide=id;enter()}
+async function reject(id){if(!confirm("Kataa request hii?"))return;
+const r=rides.find(x=>x.id===id),f=+r?.fare||0,today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
+let dc=me.rejectSmallDay===today?+me.rejectSmallCountDay||0:0,mc=me.rejectSmallMonth===month?+me.rejectSmallCountMonth||0:0;
+const patch={rejectedRides:firebase.firestore.FieldValue.arrayUnion(id)};
+if(f>=1000&&f<=2000){dc++;mc++;Object.assign(patch,{rejectSmallDay:today,rejectSmallCountDay:dc,rejectSmallMonth:month,rejectSmallCountMonth:mc});
+if(dc>2||mc>15)patch.autoSuspendedUntil=Date.now()+48*36e5}
+await db.collection("users").doc(me.uid).update(patch);me.rejectedRides=[...(me.rejectedRides||[]),id];
+if(patch.autoSuspendedUntil)alert("Hupati abiria masaa 48.");else if(f>=1000&&f<=2000)alert("Ndogo ulizokataa leo: "+dc+"/2, mwezi: "+mc+"/15.");enter()}
+async function setRide(id,s){await db.collection("ride_requests").doc(id).update({status:s});enter()}
+async function charge(r){if(!r||r.commissionCharged)return;const c=Math.round((+r.fare||0)*.1);
+await db.collection("users").doc(me.uid).update({debt:firebase.firestore.FieldValue.increment(c)});
+await db.collection("ride_requests").doc(r.id).update({commissionCharged:true});me.debt=(+me.debt||0)+c}
+async function start(id){const r=rides.find(x=>x.id===id);
+if(!r||$("otp-"+id).value.trim()!==String(r.otpCode))return alert("OTP si sahihi.");
+await db.collection("ride_requests").doc(id).update({status:"ongoing",startedAt:firebase.firestore.FieldValue.serverTimestamp()});
+await charge(r);enter()}
+async function finish(id){await charge(rides.find(x=>x.id===id));
+await db.collection("ride_requests").doc(id).update({status:"completed",completedAt:firebase.firestore.FieldValue.serverTimestamp()});
+selRide=null;enter()}
+async function syncChat(){try{allMsgs=(await db.collection("messages").orderBy("createdAt","asc").limit(300).get()).docs.map(d=>({id:d.id,...d.data()}));
+chatBadge();
+if(me.role==="admin"){chatList();msgs=chatUid?allMsgs.filter(m=>(m.threadUid||m.senderUid)===chatUid):[];
+$("chatList").classList.toggle("hidden",!!chatUid);$("chatBack").classList.toggle("hidden",!chatUid);
+$("composer").classList.toggle("hidden",!chatUid);$("chatBox").classList.toggle("hidden",!chatUid);
+$("chatTitle").textContent=chatUid?"HELP CENTER: "+chatName:"HELP CENTER - Chagua mtu"}
+else{$("chatList").classList.add("hidden");$("chatBack").classList.add("hidden");
+$("composer").classList.remove("hidden");$("chatBox").classList.remove("hidden");
+$("chatTitle").textContent="HELP CENTER";msgs=allMsgs.filter(m=>(m.threadUid||m.senderUid)===me.uid)}
+renderChat()}catch(e){$("chatSt").textContent="Chat imeshindwa kupakia."}}
+function chatList(){const t={};
+allMsgs.forEach(m=>{const uid=m.threadUid||(m.senderRole!=="admin"?m.senderUid:"");if(!uid)return;
+if(!t[uid])t[uid]={uid,name:"Mtu",phone:"",role:"",last:"",n:0};
+if(m.senderRole!=="admin"){t[uid].name=m.senderName||t[uid].name;t[uid].phone=m.senderPhone||t[uid].phone;t[uid].role=m.senderRole||t[uid].role}
+t[uid].n++;t[uid].last=m.content||(m.mediaType==="audio"?"🎙 Voice":m.mediaType==="image"?"🖼 Picha":m.mediaType==="video"?"🎬 Video":"📎 "+(m.fileName||"Faili"))});
+$("chatList").innerHTML=Object.values(t).map(x=>`<div class="req" style="cursor:pointer" onclick="openChat('${x.uid}','${esc(x.name).replace(/'/g,"")}')"><b>${esc(x.name)}</b> <span class="hint">${x.role==="driver"?"(Dereva)":"(Mteja)"} • ${esc(x.phone)}</span><br><span class="hint">${esc(x.last)} • Ujumbe ${x.n}</span><br><button class="mini grn">💬 Fungua na Mjibu</button></div>`).join("")||"<p class='hint'>Hakuna ujumbe bado.</p>"}
+function openChat(uid,name){chatUid=uid;chatName=name;syncChat()}
+function closeChat(){chatUid="";chatName="";syncChat()}
+function renderChat(){$("chatBox").innerHTML=msgs.map(m=>{let media="";
+if(m.mediaType==="image"&&m.mediaUrl)media=`<img src="${m.mediaUrl}"/>`;
+else if(m.mediaType==="video"&&m.mediaUrl)media=`<video src="${m.mediaUrl}" controls></video>`;
+else if(m.mediaType==="audio"&&m.mediaUrl)media=`<audio src="${m.mediaUrl}" controls style="width:100%"></audio>`;
+else if(m.mediaUrl)media=`<a href="${m.mediaUrl}" download="${esc(m.fileName||"file")}">📎 ${esc(m.fileName||"Faili")}</a>`;
+return`<div class="msg ${m.senderUid===me.uid?"mine":""}"><div class="hint">${esc(m.senderName||m.senderPhone)}${me.role==="admin"?`<button class="mini red" style="padding:2px 6px" onclick="delMsg('${m.id}')">Futa</button>`:""}</div><div>${esc(m.content||"")}</div>${media}</div>`}).join("")||"<p class='hint'>Hakuna ujumbe.</p>"}
+async function addMsg(data){if(me.role==="admin"&&!chatUid)throw new Error("Chagua mtu kwanza.");
+return db.collection("messages").add({rideId:activeRide||"",threadUid:me.role==="admin"?chatUid:me.uid,recipientUid:me.role==="admin"?chatUid:"admin",senderUid:me.uid,senderPhone:me.phone,senderName:me.name,senderRole:me.role,createdAt:firebase.firestore.FieldValue.serverTimestamp(),...data})}
+async function sendTxt(){const t=$("chatTxt").value.trim();if(!t)return;
+try{await addMsg({mediaType:"text",content:t});$("chatTxt").value="";syncChat()}catch(e){$("chatSt").textContent=e.message}}
+async function sendFile(inp){const f=inp.files[0];if(!f)return;
+if(f.size>700000){inp.value="";return $("chatSt").textContent="Faili kubwa mno, chini ya KB 700."}
+const url=await fileUrl(f),type=f.type.startsWith("image/")?"image":f.type.startsWith("video/")?"video":f.type.startsWith("audio/")?"audio":"file";
+try{await addMsg({mediaType:type,fileName:f.name,mediaUrl:url,content:""})}catch(e){$("chatSt").textContent=e.message}
+inp.value="";syncChat()}
+async function voice(){if(!rec||rec.state==="inactive"){try{
+const s=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(s);
+rec.ondataavailable=e=>chunks.push(e.data);
+rec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:"audio/webm"});
+if(blob.size>700000)return $("chatSt").textContent="Voice ndefu mno.";const r=new FileReader();
+r.onload=async()=>{try{await addMsg({mediaType:"audio",fileName:"voice.webm",mediaUrl:r.result,content:""})}catch(e){$("chatSt").textContent=e.message}syncChat()};
+r.readAsDataURL(blob)};rec.start();$("recBtn").textContent="⏹ Simamisha"}catch(e){$("chatSt").textContent="Ruhusu mic."}}
+else{rec.stop();$("recBtn").textContent="🎙 Voice Note"}}
+async function delMsg(id){try{await db.collection("messages").doc(id).delete()}catch(e){}syncChat()}
+</script></body></html>
