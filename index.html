@@ -341,6 +341,7 @@ const messaging=firebase.messaging();
 const token=await messaging.getToken({vapidKey:"BN0CyGrJ3fTO0kqt3eAvE1n_2meHqKpxg6G_Lk-LXxLF8_iid5qFkrs6ThFxWnAl5yb-xleGJAFCv-Eh-AwYEYU",serviceWorkerRegistration:reg});
 if(!token)return alert("Token haikupatikana, jaribu tena.");
 await db.collection("fcm_tokens").doc(me.uid).set({uid:me.uid,role:me.role,name:me.name||me.fullName||me.jina||"",token,updatedAt:Date.now()});
+try{await fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token,uid:me.uid,role:me.role,name:me.name||me.fullName||me.jina||""})})}catch(e){} 
 messaging.onMessage(p=>{const t=p.notification?.title||"JOMBO RIDER",b=p.notification?.body||"";
 if(Notification.permission==="granted")reg.showNotification(t,{body:b,icon:"icons/icon-192.png"})});
 alert("✅ Notification zimewashwa kwa "+me.role);
