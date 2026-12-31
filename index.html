@@ -56,7 +56,7 @@ small,.hint{color:#475569;font-size:12px}.hint{font-size:13px;margin:6px 0}
 </style></head><body>
 
 <div class="app">
-<header><div><h1>JOMBO RIDER</h1><p>Bodaboda & Bajaji • Huduma ya Abiria</p></div><button class="mini" onclick="initPush()">🔔 Notification</button><span id="badge" class="badge">Hujajisajili</span></header>
+<header><div><h1>JOMBO RIDER</h1><p>Bodaboda & Bajaji • Huduma ya Abiria</p></div><button class="mini" onclick="initPush(1)">🔔 Notification</button><span id="badge" class="badge">Hujajisajili</span></header>
 
 <section id="authSec" class="card">
 <div class="grid"><button id="rCust" class="btn active">Customer</button><button id="rDrv" class="btn">Driver</button></div>
@@ -302,7 +302,7 @@ function queueRefresh(){if(!me)return;clearTimeout(refreshTimer);refreshTimer=se
 if(a&&["INPUT","TEXTAREA","SELECT"].includes(a.tagName))return queueRefresh();
 if(navigator.vibrate)navigator.vibrate(150);enter()},800)}
 function stopAuto(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];autoUid="";clearTimeout(refreshTimer)}
-async function initPush(){try{
+let __pushDone=false;async function initPush(manual){if(__pushDone&&!manual)return;try{
 if(!me)return alert("Ingia kwanza, kisha bonyeza Notification.");
 if(!("serviceWorker" in navigator)||!firebase.messaging.isSupported())return alert("Simu/browser hii haisupport notification.");
 const perm=await Notification.requestPermission();
@@ -312,10 +312,10 @@ const messaging=firebase.messaging();
 const token=await messaging.getToken({vapidKey:"BN0CyGrJ3fTO0kqt3eAvE1n_2meHqKpxg6G_Lk-LXxLF8_iid5qFkrs6ThFxWnAl5yb-xleGJAFCv-Eh-AwYEYU",serviceWorkerRegistration:reg});
 if(!token)return alert("Token haikupatikana, jaribu tena.");
 await db.collection("fcm_tokens").doc(me.uid).set({uid:me.uid,role:me.role,name:me.name||me.fullName||me.jina||"",token,updatedAt:Date.now()});
-try{await fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token,uid:me.uid,role:me.role,name:me.name||me.fullName||me.jina||""})})}catch(e){} 
-messaging.onMessage(p=>{const t=p.notification?.title||"JOMBO RIDER",b=p.notification?.body||"";
+ 
+messaging.onMessage(p=>{const t=p.notification?.title||p.data?.title||"JOMBO RIDER",b=p.notification?.body||p.data?.body||"";
 if(Notification.permission==="granted")reg.showNotification(t,{body:b,icon:"icons/icon-192.png"})});
-alert("✅ Notification zimewashwa kwa "+me.role);
+__pushDone=true;if(manual)__pushDone=true;if(manual)__pushDone=true;if(manual)__pushDone=true;if(manual)__pushDone=true;if(manual)alert("✅ Notification zimewashwa kwa "+me.role);
 }catch(e){alert("Imeshindwa: "+e.message)}}
 async function sendPush(uid,title,body,data={}){try{const d=await db.collection("fcm_tokens").doc(uid).get();if(!d.exists)return;await fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:d.data().token,title,body,data})})}catch(e){}}
 async function sendPushRole(role,title,body,data={}){try{const s=await db.collection("fcm_tokens").where("role","==",role).get();s.forEach(d=>{if(d.id!==me.uid)fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:d.data().token,title,body,data})})})}catch(e){}}
@@ -534,7 +534,7 @@ renderHist();initDMap();const f=open.find(r=>r.id===selRide)||open[0];if(f)showR
 drvLoc()}syncChat()}
 let __restoring=false;
 function restorePanel(){setTimeout(()=>{try{let s=localStorage.getItem("lastPanel");if(!s||!me)return;let q=s.split("-"),p=q[0],panel=q.slice(1).join("-");let want=me.role==="admin"?"a":me.role==="driver"?"d":"c";if(p!==want)return;let btn=[...document.querySelectorAll("#"+p+"Nav button")].find(b=>(b.getAttribute("onclick")||"").includes("'"+panel+"'"));if(btn)btn.click()}catch(e){}},700)}
-async function restoreSession(u){if(!u||me||__restoring)return;__restoring=true;try{let a=await db.collection("admins").doc(u.uid).get();if(a.exists){me={uid:u.uid,...a.data()};me.name=me.name||me.fullName||me.jina||"";me.phone=me.phone||me.phoneNumber||me.sim||"";enter();restorePanel();return}let d=await db.collection("users").doc(u.uid).get();if(!d.exists)return;let x=d.data();if(x.role==="driver"&&x.status!=="approved")return;if(x.banned)return;me={uid:u.uid,...x};me.name=me.name||me.fullName||me.jina||"";me.phone=me.phone||me.phoneNumber||me.sim||"";enter();restorePanel()}catch(e){console.log(e)}finally{__restoring=false}}
+async function restoreSession(u){if(!u||me||__restoring)return;__restoring=true;try{let a=await db.collection("admins").doc(u.uid).get();if(a.exists){me={uid:u.uid,...a.data(),role:"admin"};me.name=me.name||me.fullName||me.jina||"JOMBO ADMIN";me.phone=me.phone||me.phoneNumber||me.sim||"0698271628";me.email=me.email||u.email;enter();restorePanel();return}let d=await db.collection("users").doc(u.uid).get();if(!d.exists)return;let x=d.data();if(x.rejected||x.bannedForever||x.blockedByAdmin||+x.adminSuspendedUntil>Date.now())return;if(x.role==="driver"&&!x.approved)return;me={uid:u.uid,...x};me.name=me.name||me.fullName||me.jina||"";me.phone=me.phone||me.phoneNumber||me.sim||"";enter();restorePanel()}catch(e){console.log(e)}finally{__restoring=false}}
 auth.onAuthStateChanged(u=>{if(u)setTimeout(()=>{if(!me)restoreSession(u)},1200)});async function logout(){stopCam();stopCam2();stopAuto();localStorage.removeItem("welcome");
 if(watch!==null)navigator.geolocation.clearWatch(watch);
 if(cWatch!==null)navigator.geolocation.clearWatch(cWatch);
