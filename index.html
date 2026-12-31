@@ -292,7 +292,7 @@ else q.push(db.collection("ride_requests").where("customerUid","==",me.uid),db.c
 q.forEach(x=>{let f=true;unsubs.push(x.onSnapshot(()=>{if(f){f=false;return}queueRefresh()},()=>{}))})}
 function queueRefresh(){if(!me)return;clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{const a=document.activeElement;
 if(a&&["INPUT","TEXTAREA","SELECT"].includes(a.tagName))return queueRefresh();
-if(navigator.vibrate)navigator.vibrate(150);enter()},800)}
+enter()},800)}
 function stopAuto(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];autoUid="";clearTimeout(refreshTimer)}
 let __pushDone=false,__pushUid="";
 async function initPush(manual){if(__pushDone&&__pushUid===(me&&me.uid)&&!manual)return;try{
@@ -658,7 +658,7 @@ if(!dPin&&cMap)dPin=L.marker([la,ln]).addTo(cMap).bindPopup("Unakoenda");else if
 updFare();drawC();refreshRoad()}
 async function sendRide(){const n=passN(),max=vehType==="Bodaboda"?2:3;
 if(n>max)return alertMsg("cMsg",vehType+" inabeba "+max+" tu.",0);
-if(rides.some(r=>["pending","accepted","arrived","ongoing"].includes(r.status)))return alertMsg("cMsg","Una safari inayoendelea. Kamilisha au futa kwanza.",0);
+const __mine=await db.collection("ride_requests").where("customerUid","==",me.uid).get();if(__mine.docs.some(d=>["pending","accepted","arrived","ongoing"].includes(d.data().status)))return alertMsg("cMsg","Una safari inayoendelea. Kamilisha au futa kwanza.",0);
 if(!dropPlace)return alertMsg("cMsg","Chagua eneo kutoka orodhani.",0);
 if(!cCoord){custLoc();return alertMsg("cMsg","Subiri location iwake, tuma tena.",0)}
 if(!inDar(cCoord.lat,cCoord.lng)||!inDar(dropPlace.lat,dropPlace.lng))return alertMsg("cMsg","Dar es Salaam pekee.",0);
