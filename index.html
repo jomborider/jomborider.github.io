@@ -310,7 +310,7 @@ if(Notification.permission==="granted")reg.showNotification(t,{body:b,icon:"icon
 __pushDone=true;__pushUid=me.uid;if(manual)alert("✅ Notification zimewashwa kwa "+me.role);
 }catch(e){alert("Imeshindwa: "+e.message)}}
 async function sendPush(uid,title,body,data={}){try{const d=await db.collection("fcm_tokens").doc(uid).get();if(!d.exists)return;await fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:d.data().token,title,body,data})})}catch(e){}}
-async function sendPushRole(role,title,body,data={}){try{const s=await db.collection("fcm_tokens").where("role","==",role).get();s.forEach(d=>{if(d.id!==me.uid)fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:d.data().token,title,body,data})})})}catch(e){}}
+async function sendPushNearby(veh,la,ln,title,body,data={}){try{const s=await db.collection("users").where("role","==","driver").where("vehicle","==",veh).get();for(const d of s.docs){const u=d.data();if(!u.lat||!u.lng)continue;if(km({lat:la,lng:ln},{lat:+u.lat,lng:+u.lng})>1)continue;const t=await db.collection("fcm_tokens").doc(d.id).get();if(!t.exists)continue;fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:t.data().token,title,body,data})})}}catch(e){}}
 (function(){const q=new URLSearchParams(location.search),rid=q.get("rideId"),act=q.get("action");if(!rid)return;const iv=setInterval(async()=>{if(!me)return;clearInterval(iv);history.replaceState({},"",location.pathname);if(act==="accept"&&me.role==="driver")accept(rid);else if(act==="reject"&&me.role==="driver"){try{await db.collection("users").doc(me.uid).update({rejectedRides:firebase.firestore.FieldValue.arrayUnion(rid)})}catch(e){}enter()}else{selRide=rid;activeRide=rid;enter()}},500)})();
 function setBadge(id,n){const e=$(id);if(e){e.textContent=n>99?"99+":n;e.style.display=n>0?"block":"none"}}
 const seenKey=k=>"seen_"+k+"_"+(me?me.uid:"");
@@ -600,7 +600,7 @@ lastDrvWrite=now;
 db.collection("ride_requests").doc(r.id).update({driverLat:dCoord.lat,driverLng:dCoord.lng,driverLocAt:now}).catch(()=>{})}
 function drvLoc(){if(!navigator.geolocation)return $("dLoc").textContent="Hakuna GPS.";
 if(watch!==null)return;
-watch=navigator.geolocation.watchPosition(p=>{const la=p.coords.latitude,ln=p.coords.longitude;dCoord={lat:la,lng:ln};shareDrvLoc();
+watch=navigator.geolocation.watchPosition(p=>{const la=p.coords.latitude,ln=p.coords.longitude;dCoord={lat:la,lng:ln};shareDrvLoc();if(!window.__locW||Date.now()-__locW>15000){__locW=Date.now();db.collection("users").doc(me.uid).update({lat:la,lng:ln,locAt:Date.now()}).catch(()=>{})}
 $("dLoc").textContent="📍 GPS imewaka, uko: "+la.toFixed(5)+", "+ln.toFixed(5)+(inDar(la,ln)?"":" (nje ya Dar)");initDMap();
 if(!dMe)dMe=L.marker([la,ln]).addTo(dMap).bindPopup("Wewe");else dMe.setLatLng([la,ln]);
 if(selRide)showRide(selRide,1);if(!dReady){dReady=true;enter()}},
@@ -667,7 +667,7 @@ const rt=await fetchRoute(cCoord,dropPlace);
 const k=rt?rt.km:km(cCoord,dropPlace);
 if(rt){roadKm=rt.km;roadCoords=rt.coords;updFare();drawC()}
 try{const ref=await db.collection("ride_requests").add({customerUid:me.uid,customerPhone:me.phone,customerName:me.name,verifiedPhone:me.phone,vehicle:vehType,passengers:n,pickupText:$("pickup").value,pickupLat:cCoord.lat,pickupLng:cCoord.lng,dropoffText:dropPlace.name,dropoffLat:dropPlace.lat,dropoffLng:dropPlace.lng,distanceKm:k,fare:fareOf(k),status:"pending",driverUid:"",driverName:"",driverPhone:"",otpCode:"",commissionCharged:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-activeRide=ref.id;sendPushRole("driver","Safari mpya","Mteja anaomba safari. Fungua kukubali au kukataa.",{type:"ride",rideId:ref.id});alertMsg("cMsg","Request imetumwa! Umbali wa barabara "+k.toFixed(1)+" km, abiria "+n+", bei TZS "+fareOf(k).toLocaleString(),1);enter()}catch(e){alertMsg("cMsg","Imeshindwa. Jaribu tena.",0)}}
+activeRide=ref.id;sendPushNearby(vehType,cCoord.lat,cCoord.lng,"Safari mpya","Mteja anaomba safari. Fungua kukubali au kukataa.",{type:"ride",rideId:ref.id});alertMsg("cMsg","Request imetumwa! Umbali wa barabara "+k.toFixed(1)+" km, abiria "+n+", bei TZS "+fareOf(k).toLocaleString(),1);enter()}catch(e){alertMsg("cMsg","Imeshindwa. Jaribu tena.",0)}}
 async function cancelRide(id){if(!confirm("Futa safari?"))return;
 await db.collection("ride_requests").doc(id).update({status:"cancelled",cancelledBy:"customer"});enter()}
 async function accept(id){const m=await drvRules();if(m)return alert(m);
