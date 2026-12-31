@@ -378,7 +378,7 @@ else{const a=await db.collection("ride_requests").where("status","==","pending")
 [...a.docs,...b.docs].forEach(d=>m[d.id]={id:d.id,...d.data()});rides=Object.values(m);
 pays=(await db.collection("payment_submissions").where("driverUid","==",me.uid).get()).docs.map(d=>({id:d.id,...d.data()}));
 const mine=await db.collection("users").doc(me.uid).get();if(mine.exists)me={...me,...mine.data(),name:mine.data().fullName}}}
-async function expire(){for(const r of rides.filter(r=>["accepted","arrived"].includes(r.status)&&Date.now()-rDate(r)>30*60000)){
+async function expire(){for(const r of rides.filter(r=>["pending","accepted","arrived"].includes(r.status)&&Date.now()-rDate(r)>30*60000)){
 try{await db.collection("ride_requests").doc(r.id).update({status:"cancelled",cancelledBy:"system"});r.status="cancelled"}catch(e){}}}
 async function forgotPass(){const e=$("resetEmail").value.trim().toLowerCase();if(!e)return $("resetSt").textContent="Weka email.";
 try{await auth.sendPasswordResetEmail(e);$("resetSt").textContent="Link imetumwa. Angalia Inbox au Spam."}catch(x){$("resetSt").textContent=authErr(x)}}
@@ -496,7 +496,7 @@ const apps=users.filter(u=>u.role==="driver"&&!u.approved&&!u.rejected);
 setBadge("b-a-apps",apps.length);setBadge("b-a-pays",pays.filter(p=>p.status==="pending").length);
 setBadge("b-a-inc",rides.filter(r=>["accepted","arrived"].includes(r.status)).length);
 $("pendDrv").innerHTML=apps.map(uCard).join("")||"<p class='hint'>Hakuna.</p>";
-$("stuck").innerHTML=rides.filter(r=>["accepted","arrived"].includes(r.status)).map(r=>`<div class="req"><b>Dereva:</b> ${esc(r.driverName)} • ${esc(r.driverPhone)}<br><b>Mteja:</b> ${esc(r.customerName)} • ${esc(r.customerPhone)}<br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • TZS ${(+r.fare||0).toLocaleString()} • ${stTxt(r.status)} • Dakika ${Math.floor((Date.now()-rDate(r))/60000)}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}</span><br><button class="mini red" onclick="admCancel('${r.id}')">🧹 Futa Safari Hii</button></div>`).join("")||"<p class='hint'>Hakuna zilizokwama.</p>";
+$("stuck").innerHTML=rides.filter(r=>["pending","accepted","arrived"].includes(r.status)).map(r=>`<div class="req"><b>Dereva:</b> ${esc(r.driverName)} • ${esc(r.driverPhone)}<br><b>Mteja:</b> ${esc(r.customerName)} • ${esc(r.customerPhone)}<br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • TZS ${(+r.fare||0).toLocaleString()} • ${stTxt(r.status)} • Dakika ${Math.floor((Date.now()-rDate(r))/60000)}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}</span><br><button class="mini red" onclick="admCancel('${r.id}')">🧹 Futa Safari Hii</button></div>`).join("")||"<p class='hint'>Hakuna zilizokwama.</p>";
 $("pendPay").innerHTML=pays.filter(p=>p.status==="pending").map(p=>payCard(p,1)).join("")||"<p class='hint'>Hakuna.</p>";
 $("allPay").innerHTML=pays.map(p=>payCard(p,1)).join("")||"<p class='hint'>Hakuna.</p>";
 $("allCust").innerHTML=users.filter(u=>u.role==="customer").map(uCard).join("")||"<p class='hint'>Hakuna.</p>";
@@ -546,7 +546,7 @@ async function cleanOld(){const old=rides.filter(r=>r.status==="pending"&&Date.n
 if(!old.length)return alertMsg("admMsg","Hakuna za zamani.",1);if(!confirm("Futa "+old.length+"?"))return;
 for(const r of old)await db.collection("ride_requests").doc(r.id).update({status:"cancelled",cancelledBy:"admin"});
 alertMsg("admMsg","Zimefutwa.",1);enter()}
-async function admCancel(id){const r=rides.find(x=>x.id===id);if(!r||!["accepted","arrived"].includes(r.status))return;
+async function admCancel(id){const r=rides.find(x=>x.id===id);if(!r||!["pending","accepted","arrived"].includes(r.status))return;
 if(!confirm("Umeshathibitisha kwa mteja "+r.customerName+" ("+r.customerPhone+") safari haikufanyika?\nDereva: "+r.driverName+"\nTZS "+(+r.fare||0).toLocaleString()))return;
 await db.collection("ride_requests").doc(id).update({status:"cancelled",cancelledBy:"admin"});
 alertMsg("admMsg","Imefutwa. Dereva anaweza kupata request mpya.",1);enter()}
@@ -658,7 +658,7 @@ if(!dPin&&cMap)dPin=L.marker([la,ln]).addTo(cMap).bindPopup("Unakoenda");else if
 updFare();drawC();refreshRoad()}
 async function sendRide(){const n=passN(),max=vehType==="Bodaboda"?2:3;
 if(n>max)return alertMsg("cMsg",vehType+" inabeba "+max+" tu.",0);
-const __mine=await db.collection("ride_requests").where("customerUid","==",me.uid).get();if(__mine.docs.some(d=>["pending","accepted","arrived","ongoing"].includes(d.data().status)))return alertMsg("cMsg","Una safari inayoendelea. Kamilisha au futa kwanza.",0);
+const __mine=await db.collection("ride_requests").where("customerUid","==",me.uid).get();if(__mine.docs.some(d=>{const r=d.data(),t=r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().getTime():Date.now();return(["pending","accepted","arrived"].includes(r.status)&&Date.now()-t<30*60000)||(r.status==="ongoing"&&Date.now()-t<3*36e5)}))return alertMsg("cMsg","Una safari inayoendelea. Kamilisha au futa kwanza.",0);
 if(!dropPlace)return alertMsg("cMsg","Chagua eneo kutoka orodhani.",0);
 if(!cCoord){custLoc();return alertMsg("cMsg","Subiri location iwake, tuma tena.",0)}
 if(!inDar(cCoord.lat,cCoord.lng)||!inDar(dropPlace.lat,dropPlace.lng))return alertMsg("cMsg","Dar es Salaam pekee.",0);
