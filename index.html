@@ -49,6 +49,8 @@ small,.hint{color:#475569;font-size:12px}.hint{font-size:13px;margin:6px 0}
 .chat{max-height:300px;overflow-y:auto;background:#efeae2;padding:10px;border-radius:12px;display:flex;flex-direction:column;gap:8px}
 .msg{max-width:82%;padding:8px 10px;border-radius:12px;background:#fff;font-size:13px}.msg.mine{align-self:flex-end;background:#dcfce7}
 .msg img,.msg video{max-width:100%;border-radius:8px}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.msg.hl{animation:hl 1s ease 3}
+@keyframes hl{50%{background:#fde68a;box-shadow:0 0 0 3px #f59e0b}}
 .thumb{width:90px;height:90px;object-fit:cover;border-radius:10px;margin:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:9999}
 .modal img{max-width:96%;max-height:96%}
@@ -284,7 +286,7 @@ else{base=2500;perKm=1000}
 return Math.round((base+extra*perKm)/100)*100}
 const navLink=(la,ln)=>"https://www.google.com/maps/dir/?api=1&destination="+la+","+ln+"&travelmode=driving";
 window.__maps=()=>{if(cMap)cMap.invalidateSize();if(dMap)dMap.invalidateSize()};
-window.__chat=()=>syncChat();
+window.__chat=()=>{syncChat();clearNotifs()}; async function clearNotifs(){try{const r=await navigator.serviceWorker.getRegistration();if(!r)return;(await r.getNotifications()).forEach(n=>{if(n.data&&n.data.type==="chat")n.close()})}catch(e){}}
 function startAuto(){if(!me||autoUid===me.uid)return;autoUid=me.uid;const q=[];
 if(me.role==="admin")q.push(db.collection("users"),db.collection("ride_requests"),db.collection("payment_submissions"),db.collection("messages"));
 else if(me.role==="driver")q.push(db.collection("ride_requests").where("status","==","pending"),db.collection("ride_requests").where("driverUid","==",me.uid),db.collection("payment_submissions").where("driverUid","==",me.uid),db.collection("messages"));
@@ -311,7 +313,7 @@ __pushDone=true;__pushUid=me.uid;if(manual)alert("✅ Notification zimewashwa kw
 }catch(e){alert("Imeshindwa: "+e.message)}}
 async function sendPush(uid,title,body,data={}){try{const d=await db.collection("fcm_tokens").doc(uid).get();if(!d.exists)return;await fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:d.data().token,title,body,data})})}catch(e){}}
 async function sendPushNearby(veh,la,ln,title,body,data={}){try{const s=await db.collection("users").where("role","==","driver").where("vehicle","==",veh).get();for(const d of s.docs){const u=d.data();if(!u.lat||!u.lng)continue;if(km({lat:la,lng:ln},{lat:+u.lat,lng:+u.lng})>1)continue;const t=await db.collection("fcm_tokens").doc(d.id).get();if(!t.exists)continue;fetch("https://jombo-notify.halfanhamis96.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:t.data().token,title,body,data})})}}catch(e){}}
-(function(){const q=new URLSearchParams(location.search),rid=q.get("rideId"),act=q.get("action");if(!rid)return;const iv=setInterval(async()=>{if(!me)return;clearInterval(iv);history.replaceState({},"",location.pathname);if(act==="accept"&&me.role==="driver")accept(rid);else if(act==="reject"&&me.role==="driver"){try{await db.collection("users").doc(me.uid).update({rejectedRides:firebase.firestore.FieldValue.arrayUnion(rid)})}catch(e){}enter()}else{selRide=rid;activeRide=rid;enter()}},500)})();
+(function(){const q=new URLSearchParams(location.search),rid=q.get("rideId"),act=q.get("action"),chat=q.get("chat"),msg=q.get("msg");if(!rid&&!chat)return;const iv=setInterval(async()=>{if(!me)return;clearInterval(iv);history.replaceState({},"",location.pathname); if(chat){const p=me.role==="admin"?"a":me.role==="driver"?"d":"c";const btn=[...document.querySelectorAll("#"+p+"Nav button")].find(b=>(b.getAttribute("onclick")||"").includes("'help'"));if(btn)btn.click(); if(me.role==="admin"){chatUid=chat;chatName="Mteja/Dereva"} await syncChat();clearNotifs();let n=0;const t=setInterval(()=>{const el=msg?document.getElementById("msg-"+msg):null; if(el){clearInterval(t);el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),3200)}else if(++n>20)clearInterval(t)},300);return} if(act==="accept"&&me.role==="driver")accept(rid);else if(act==="reject"&&me.role==="driver"){try{await db.collection("users").doc(me.uid).update({rejectedRides:firebase.firestore.FieldValue.arrayUnion(rid)})}catch(e){}enter()}else{selRide=rid;activeRide=rid;enter()}},500)})();
 function setBadge(id,n){const e=$(id);if(e){e.textContent=n>99?"99+":n;e.style.display=n>0?"block":"none"}}
 const seenKey=k=>"seen_"+k+"_"+(me?me.uid:"");
 window.__seen=p=>{if(!me)return;
@@ -722,7 +724,7 @@ if(m.mediaType==="image"&&m.mediaUrl)media=`<img src="${m.mediaUrl}"/>`;
 else if(m.mediaType==="video"&&m.mediaUrl)media=`<video src="${m.mediaUrl}" controls></video>`;
 else if(m.mediaType==="audio"&&m.mediaUrl)media=`<audio src="${m.mediaUrl}" controls style="width:100%"></audio>`;
 else if(m.mediaUrl)media=`<a href="${m.mediaUrl}" download="${esc(m.fileName||"file")}">📎 ${esc(m.fileName||"Faili")}</a>`;
-return`<div class="msg ${m.senderUid===me.uid?"mine":""}"><div class="hint">${esc(m.senderName||m.senderPhone)}${me.role==="admin"?`<button class="mini red" style="padding:2px 6px" onclick="delMsg('${m.id}')">Futa</button>`:""}</div><div>${esc(m.content||"")}</div>${media}</div>`}).join("")||"<p class='hint'>Hakuna ujumbe.</p>"}
+return`<div id="msg-${m.id}" class="msg ${m.senderUid===me.uid?"mine":""}"><div class="hint">${esc(m.senderName||m.senderPhone)}${me.role==="admin"?`<button class="mini red" style="padding:2px 6px" onclick="delMsg('${m.id}')">Futa</button>`:""}</div><div>${esc(m.content||"")}</div>${media}</div>`}).join("")||"<p class='hint'>Hakuna ujumbe.</p>"}
 async function addMsg(data){if(me.role==="admin"&&!chatUid)throw new Error("Chagua mtu kwanza.");
 return db.collection("messages").add({rideId:activeRide||"",threadUid:me.role==="admin"?chatUid:me.uid,recipientUid:me.role==="admin"?chatUid:"admin",senderUid:me.uid,senderPhone:me.phone,senderName:me.name,senderRole:me.role,createdAt:firebase.firestore.FieldValue.serverTimestamp(),...data})}
 async function sendTxt(){const t=$("chatTxt").value.trim();if(!t)return;
