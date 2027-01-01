@@ -494,7 +494,7 @@ $("pName").value=paySet.accountName||"";$("pAir").value=paySet.airtel||"";$("pYa
 $("totC").textContent=users.filter(u=>u.role==="customer").length;$("totD").textContent=users.filter(u=>u.role==="driver").length;
 const apps=users.filter(u=>u.role==="driver"&&!u.approved&&!u.rejected);
 setBadge("b-a-apps",apps.length);setBadge("b-a-pays",pays.filter(p=>p.status==="pending").length);
-setBadge("b-a-inc",rides.filter(r=>["accepted","arrived"].includes(r.status)).length);
+setBadge("b-a-inc",rides.filter(r=>["pending","accepted","arrived"].includes(r.status)).length);
 $("pendDrv").innerHTML=apps.map(uCard).join("")||"<p class='hint'>Hakuna.</p>";
 $("stuck").innerHTML=rides.filter(r=>["pending","accepted","arrived"].includes(r.status)).map(r=>`<div class="req"><b>Dereva:</b> ${esc(r.driverName)} • ${esc(r.driverPhone)}<br><b>Mteja:</b> ${esc(r.customerName)} • ${esc(r.customerPhone)}<br><span class="hint">${esc(r.vehicle)} • Abiria ${r.passengers||1} • TZS ${(+r.fare||0).toLocaleString()} • ${stTxt(r.status)} • Dakika ${Math.floor((Date.now()-rDate(r))/60000)}<br>${esc(r.pickupText)} → ${esc(r.dropoffText)}</span><br><button class="mini red" onclick="admCancel('${r.id}')">🧹 Futa Safari Hii</button></div>`).join("")||"<p class='hint'>Hakuna zilizokwama.</p>";
 $("pendPay").innerHTML=pays.filter(p=>p.status==="pending").map(p=>payCard(p,1)).join("")||"<p class='hint'>Hakuna.</p>";
